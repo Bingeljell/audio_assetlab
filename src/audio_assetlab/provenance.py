@@ -1,0 +1,113 @@
+"""Provenance records for generated audio assets."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import platform
+import subprocess
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from audio_assetlab import __version__
+
+
+def sha256_file(path: Path) -> str:
+    """Calculate a file's SHA-256 digest."""
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def ffmpeg_version(ffmpeg: str) -> str | None:
+    """Return FFmpeg's first version line when available."""
+    try:
+        result = subprocess.run(
+            [ffmpeg, "-version"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return result.stdout.splitlines()[0] if result.stdout else None
+
+
+def write_provenance(
+    path: Path,
+    *,
+    manifest_path: Path,
+    asset: dict[str, Any],
+    seed: int,
+    variant: int,
+    candidate_path: Path,
+    master_path: Path,
+    export_paths: list[Path],
+    sample_rate: int,
+    channels: int,
+    actual_duration: float,
+    ffmpeg: str,
+) -> None:
+    """Write one JSON provenance record."""
+    record = {
+        "schema_version": 1,
+        "asset_id": asset["id"],
+        "kind": asset["kind"],
+        "variant": variant,
+        "generator": {
+            "engine": asset["engine"],
+            "preset": asset["preset"],
+            "audio_assetlab_version": __version__,
+            "model": None,
+            "model_revision": None,
+        },
+        "generation": {
+            "prompt": asset.get("prompt"),
+            "negative_prompt": asset.get("negative_prompt"),
+            "seed": seed,
+            "requested_duration_seconds": asset["duration"],
+            "actual_duration_seconds": round(actual_duration, 9),
+            "generated_at": datetime.now(UTC).isoformat(),
+            "parameters": asset.get("params", {}),
+        },
+        "postprocess": asset.get("postprocess", []),
+        "audio": {
+            "sample_rate": sample_rate,
+            "channels": channels,
+            "master_encoding": "24-bit PCM WAV",
+        },
+        "source": {
+            "manifest_path": str(manifest_path.resolve()),
+            "manifest_sha256": sha256_file(manifest_path),
+            "candidate_path": str(candidate_path.resolve()),
+            "candidate_sha256": sha256_file(candidate_path),
+        },
+        "outputs": {
+            "master": {
+                "path": str(master_path.resolve()),
+                "sha256": sha256_file(master_path),
+            },
+            "exports": [
+                {
+                    "path": str(export_path.resolve()),
+                    "sha256": sha256_file(export_path),
+                }
+                for export_path in export_paths
+            ],
+        },
+        "licenses": {
+            "code": "NOASSERTION",
+            "model": "not applicable",
+            "asset": "NOASSERTION",
+        },
+        "environment": {
+            "python": platform.python_version(),
+            "platform": platform.platform(),
+            "ffmpeg": ffmpeg_version(ffmpeg),
+        },
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")

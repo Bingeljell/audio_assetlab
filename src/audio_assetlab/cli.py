@@ -10,6 +10,11 @@ from pathlib import Path
 from typing import Sequence
 
 from audio_assetlab import __version__
+from audio_assetlab.build import (
+    BuildOutputExistsError,
+    ExportToolError,
+    build_manifest,
+)
 from audio_assetlab.generate import OutputExistsError, generate_candidates
 from audio_assetlab.manifest import ManifestValidationError, load_manifest
 
@@ -74,6 +79,32 @@ def _build_parser() -> argparse.ArgumentParser:
         "--json",
         action="store_true",
         help="emit a machine-readable generation result",
+    )
+    build_parser = subparsers.add_parser(
+        "build",
+        help="generate, process, export, and write provenance",
+    )
+    build_parser.add_argument("manifest", type=Path, help="path to a YAML manifest")
+    build_parser.add_argument(
+        "--workspace",
+        type=Path,
+        default=Path("."),
+        help="workspace containing library/ and exports/ (default: current directory)",
+    )
+    build_parser.add_argument(
+        "--target",
+        type=Path,
+        help="explicit consumer directory that receives delivery exports",
+    )
+    build_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="explicitly replace matching generated files and exports",
+    )
+    build_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="emit a machine-readable build result",
     )
     return parser
 
@@ -195,6 +226,84 @@ def _generate_command(
     return 0
 
 
+def _build_command(
+    path: Path,
+    *,
+    workspace: Path,
+    target: Path | None,
+    force: bool,
+    as_json: bool,
+) -> int:
+    try:
+        manifest = load_manifest(path)
+        built = build_manifest(
+            manifest,
+            path,
+            workspace,
+            target=target,
+            force=force,
+        )
+    except ManifestValidationError as error:
+        payload = {
+            "built": False,
+            "manifest": str(path),
+            "errors": [
+                {"path": issue.path, "message": issue.message}
+                for issue in error.issues
+            ],
+        }
+        if as_json:
+            print(json.dumps(payload, indent=2))
+        else:
+            print(f"Invalid manifest: {path}", file=sys.stderr)
+            for issue in error.issues:
+                print(f"  {issue.path}: {issue.message}", file=sys.stderr)
+        return 2
+    except (BuildOutputExistsError, ExportToolError, ValueError) as error:
+        if as_json:
+            print(
+                json.dumps(
+                    {
+                        "built": False,
+                        "manifest": str(path),
+                        "error": str(error),
+                    },
+                    indent=2,
+                )
+            )
+        else:
+            print(f"Build stopped: {error}", file=sys.stderr)
+        return 3
+
+    if as_json:
+        print(
+            json.dumps(
+                {
+                    "built": True,
+                    "manifest": str(path),
+                    "project": manifest["project"],
+                    "assets": [
+                        {
+                            "asset_id": item.asset_id,
+                            "seed": item.seed,
+                            "variant": item.variant,
+                            "master": str(item.master_path),
+                            "exports": [str(path) for path in item.export_paths],
+                            "provenance": str(item.provenance_path),
+                        }
+                        for item in built
+                    ],
+                },
+                indent=2,
+            )
+        )
+    else:
+        print(f"Built {len(built)} selected variants for {manifest['project']}:")
+        for item in built:
+            print(f"  {item.master_path}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the Audio Asset Lab CLI."""
     parser = _build_parser()
@@ -213,6 +322,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _generate_command(
             args.manifest,
             output=args.output,
+            force=args.force,
+            as_json=args.json,
+        )
+    if args.command == "build":
+        return _build_command(
+            args.manifest,
+            workspace=args.workspace,
+            target=args.target,
             force=args.force,
             as_json=args.json,
         )

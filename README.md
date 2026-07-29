@@ -34,15 +34,25 @@ uv run audio-lab --format
 uv run audio-lab --schema
 uv run audio-lab validate examples/procedural-pack.yaml
 uv run audio-lab generate examples/procedural-pack.yaml
+uv run audio-lab build examples/procedural-pack.yaml
 ```
 
 - `--format` prints a commented manifest template.
 - `--schema` prints the machine-readable JSON Schema.
 - `validate` reports field-level problems before generation begins.
 - `generate` creates deterministic seed-addressed 24-bit WAV candidates.
+- `build` generates candidates, processes selected variants, preserves 24-bit
+  WAV masters, creates delivery exports, and writes provenance.
 
-The upcoming `build` command will run generation, processing, export, and
-provenance in one operation.
+To copy delivery exports into a consumer repository, supply an explicit target:
+
+```console
+uv run audio-lab build manifests/ballsort.yaml \
+  --target ../ballsort/assets/audio
+```
+
+Generated candidates, masters, provenance, and exports are ignored by Git
+unless a proof fixture is intentionally added.
 
 See [docs/manifest-format.md](docs/manifest-format.md) for the manifest contract
 and [docs/architecture.md](docs/architecture.md) for system boundaries.

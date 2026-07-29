@@ -11,6 +11,7 @@
 - `docs/manifest-format.md`, `examples/procedural-pack.yaml` — Defined the discoverable manifest contract and added a procedural proof-pack example.
 - `pyproject.toml`, `src/audio_assetlab/` — Added the installable Python package, self-describing CLI, packaged YAML template, JSON Schema, and field-level manifest validation.
 - `src/audio_assetlab/generators/procedural.py`, `src/audio_assetlab/audio.py`, `src/audio_assetlab/generate.py` — Added deterministic seeded procedural synthesis and safe 24-bit WAV candidate generation for six initial presets.
+- `src/audio_assetlab/build.py`, `src/audio_assetlab/processing.py`, `src/audio_assetlab/provenance.py` — Added guarded end-to-end builds with ordered processing, lossless masters, WAV/OGG/MP3 exports, target copying, hashes, and provenance.
 - `scripts/committer` — Added the guarded, file-scoped commit helper to the repository baseline.
 
 ### Changed

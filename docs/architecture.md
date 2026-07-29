@@ -46,6 +46,8 @@ is released after a job.
 Selected candidates pass through explicit manifest-defined processing steps.
 The pipeline retains a WAV master and creates requested delivery formats with
 FFmpeg. Processing operations and tool versions are written to provenance.
+OGG exports prefer Vorbis and fall back to Opus-in-Ogg when the installed
+FFmpeg does not provide a Vorbis encoder.
 
 ### Storage
 
@@ -74,3 +76,13 @@ input so builds do not depend on an LLM response.
 3. Post-processing, WAV masters, OGG/MP3 exports, and provenance.
 4. Automated validation and a procedural proof pack.
 5. Stable Audio MLX integration in an isolated environment after approval.
+
+## Build safety
+
+The build performs an output preflight before generation. If any candidate,
+master, provenance record, delivery export, or target-repository file would be
+replaced, the build stops before writing. `--force` is the explicit opt-in for
+rebuilding those paths.
+
+When `--target` is supplied, exports are copied beneath
+`TARGET/PROJECT/ASSET_ID/`. No target path is inferred automatically.
