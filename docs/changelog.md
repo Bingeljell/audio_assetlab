@@ -16,6 +16,7 @@
 - `proof/` — Added the reproducible procedural proof pack with 24-bit WAV masters, OGG delivery files, and per-variant provenance.
 - `docs/stable-audio-sfx.md`, `docs/architecture.md` — Documented the audited Stable Audio 3 Small-SFX MLX integration, isolated runtime boundary, model footprint, license gates, and initial manifest contract.
 - `src/audio_assetlab/manifest.py`, `src/audio_assetlab/resources/manifest.schema.json`, `examples/stable-audio-sfx.yaml` — Added validated manifest and JSON Schema support for prompt-driven Small-SFX requests without loading or downloading a model.
+- `src/audio_assetlab/stable_audio_runtime.py`, `scripts/setup-stable-audio-mlx`, `scripts/fetch_stable_audio_weights.py` — Added a pinned, offline-at-generation MLX subprocess adapter with non-mutating status checks and explicit license-gated setup tooling.
 - `scripts/committer` — Added the guarded, file-scoped commit helper to the repository baseline.
 
 ### Changed
