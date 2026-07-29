@@ -32,9 +32,15 @@ def _resource_text(name: str) -> str:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="audio-lab",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
         description=(
             "Generate reproducible audio assets from a manifest. "
             "Use --format for a YAML template or --schema for JSON Schema."
+        ),
+        epilog=(
+            "Short-clip workflow:\n"
+            "  Generate enough model duration for a coherent result, then apply\n"
+            "  crop before fade in postprocess. Run --format for a complete example."
         ),
     )
     parser.add_argument(
@@ -89,6 +95,14 @@ def _build_parser() -> argparse.ArgumentParser:
     build_parser = subparsers.add_parser(
         "build",
         help="generate, process, export, and write provenance",
+        description=(
+            "Generate candidates, apply ordered post-processing such as crop and "
+            "fade, export delivery files, and write provenance."
+        ),
+        epilog=(
+            "For a short model-generated reaction, request a longer asset duration "
+            "and put crop before fade in the manifest postprocess list."
+        ),
     )
     build_parser.add_argument("manifest", type=Path, help="path to a YAML manifest")
     build_parser.add_argument(

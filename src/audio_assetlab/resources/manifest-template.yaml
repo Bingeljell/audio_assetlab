@@ -70,15 +70,16 @@ assets:
       - op: peak_normalize
         peak_db: -1
 
-  # Prompt-driven music shares the separately installed Stable Audio runtime.
-  - id: example-music-bed
+  # Generate sufficient musical context, then crop and fade the delivery asset.
+  - id: example-victory-reaction
     kind: music
     engine: stable-audio-3-small-music
     prompt: >
-      Playful instrumental puzzle game music, light marimba and soft synth,
-      relaxed 100 BPM, no vocals, simple repeating arrangement
-    negative_prompt: vocals, speech, dramatic changes, heavy bass
-    duration: 30
+      Energetic celebratory puzzle game victory cue, immediate ascending hook,
+      bright synth bells and upbeat percussion, joyful major key, instrumental
+    negative_prompt: vocals, speech, harsh noise, slow ambient intro
+    # Generation duration provides musical context; crop controls final length.
+    duration: 15
     seeds: [8101, 8102, 8103]
     variants_to_keep: 2
     license: Stability AI Community License
@@ -87,7 +88,11 @@ assets:
       cfg: 1.0
       apg: 1.0
     postprocess:
-      - op: loop
-        crossfade_ms: 1200
+      - op: crop
+        start_seconds: 0
+        duration_seconds: 5
+      - op: fade
+        in_ms: 10
+        out_ms: 500
       - op: peak_normalize
         peak_db: -1

@@ -17,10 +17,29 @@ class CliTests(unittest.TestCase):
             result = main(arguments)
         return result, output.getvalue()
 
+    def test_help_explains_longer_generation_crop_workflow(self) -> None:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            with self.assertRaises(SystemExit) as context:
+                main(["--help"])
+        self.assertEqual(context.exception.code, 0)
+        self.assertIn("crop before fade", output.getvalue())
+
     def test_format_is_valid_yaml(self) -> None:
         result, output = self.capture("--format")
         self.assertEqual(result, 0)
-        self.assertEqual(yaml.safe_load(output)["version"], 1)
+        manifest = yaml.safe_load(output)
+        self.assertEqual(manifest["version"], 1)
+        crop_operations = [
+            operation
+            for asset in manifest["assets"]
+            for operation in asset.get("postprocess", [])
+            if operation["op"] == "crop"
+        ]
+        self.assertEqual(
+            crop_operations,
+            [{"op": "crop", "start_seconds": 0, "duration_seconds": 5}],
+        )
 
     def test_schema_is_valid_json_schema(self) -> None:
         result, output = self.capture("--schema")

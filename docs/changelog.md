@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+2026-07-29 > Fixed > src/audio_assetlab/cli.py, src/audio_assetlab/resources/manifest-template.yaml, tests/test_cli.py > Made CLI help and the emitted manifest format teach the longer-generation, crop, then fade workflow for short model-generated reactions.
+
 2026-07-29 > Added > src/audio_assetlab/processing.py, src/audio_assetlab/manifest.py, src/audio_assetlab/resources/manifest.schema.json, tests/test_processing.py, tests/test_manifest.py, tests/test_build.py, docs/manifest-format.md, docs/product-use-cases.md > Added frame-accurate manifest-driven cropping so a coherent longer generation can produce a reproducible short mastered reaction with subsequent fades.
 
 2026-07-29 > Added > src/audio_assetlab/generators/procedural.py, src/audio_assetlab/manifest.py, src/audio_assetlab/resources/manifest.schema.json, src/audio_assetlab/resources/manifest-template.yaml, examples/victory-jingle.yaml, tests/test_manifest.py, tests/test_procedural.py, docs/manifest-format.md, docs/product-use-cases.md, docs/stable-audio-sfx.md > Added a deterministic configurable victory-jingle preset with bell, marimba, and arcade timbres for clean short tonal cues.
