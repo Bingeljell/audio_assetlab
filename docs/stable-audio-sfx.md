@@ -155,10 +155,11 @@ Small-SFX should therefore be used for non-tonal effects such as impacts,
 whooshes, crashes, textures, and environmental sounds. It is not the preferred
 engine for clean notes or short musical UI feedback.
 
-Use the deterministic procedural `success` preset for a short clean victory
-notification. Use Small-Music for a longer victory-screen cue or background
-track; very short generated music stings are also inconsistent and should not
-be treated as a reliable replacement for procedural UI synthesis.
+Use the deterministic procedural `victory_jingle` preset for a short clean
+victory flourish, or `success` for a simpler notification. Use Small-Music for
+a longer victory-screen cue or background track; very short generated music
+stings are also inconsistent and should not be treated as a reliable
+replacement for procedural UI synthesis.
 
 ## Safety and reproducibility
 

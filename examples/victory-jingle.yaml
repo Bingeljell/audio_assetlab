@@ -1,0 +1,56 @@
+version: 1
+project: victory-jingle-proof
+
+defaults:
+  sample_rate: 48000
+  channels: mono
+  master_format: wav
+  exports:
+    - wav
+    - ogg
+
+assets:
+  - id: victory-bell
+    kind: sfx
+    engine: procedural
+    preset: victory_jingle
+    duration: 1.4
+    seeds: [9501]
+    license: NOASSERTION
+    params:
+      root_note: C5
+      tone: bell
+      brightness: 0.55
+    postprocess:
+      - op: peak_normalize
+        peak_db: -2
+
+  - id: victory-marimba
+    kind: sfx
+    engine: procedural
+    preset: victory_jingle
+    duration: 1.4
+    seeds: [9502]
+    license: NOASSERTION
+    params:
+      root_note: C5
+      tone: marimba
+      brightness: 0.45
+    postprocess:
+      - op: peak_normalize
+        peak_db: -2
+
+  - id: victory-arcade
+    kind: sfx
+    engine: procedural
+    preset: victory_jingle
+    duration: 1.4
+    seeds: [9503]
+    license: NOASSERTION
+    params:
+      root_note: C5
+      tone: arcade
+      brightness: 0.6
+    postprocess:
+      - op: peak_normalize
+        peak_db: -2

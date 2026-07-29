@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+2026-07-29 > Added > src/audio_assetlab/generators/procedural.py, src/audio_assetlab/manifest.py, src/audio_assetlab/resources/manifest.schema.json, src/audio_assetlab/resources/manifest-template.yaml, examples/victory-jingle.yaml, tests/test_manifest.py, tests/test_procedural.py, docs/manifest-format.md, docs/product-use-cases.md, docs/stable-audio-sfx.md > Added a deterministic configurable victory-jingle preset with bell, marimba, and arcade timbres for clean short tonal cues.
+
 2026-07-29 > Fixed > examples/stable-audio-sfx.yaml, src/audio_assetlab/resources/manifest-template.yaml, docs/stable-audio-sfx.md, docs/product-use-cases.md, docs/manifest-format.md > Replaced the misleading model-generated victory example with a non-tonal impact and documented the validated routing of short tonal cues to procedural synthesis.
 
 2026-07-29 > Changed > examples/stable-audio-music.yaml, src/audio_assetlab/resources/manifest-template.yaml, docs/manifest-format.md > Set music examples to the clean default guidance after real inference showed stronger guidance could clip the decoded waveform.

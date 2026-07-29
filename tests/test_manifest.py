@@ -94,6 +94,25 @@ class ManifestTests(unittest.TestCase):
             {issue.path for issue in context.exception.issues},
         )
 
+    def test_victory_jingle_example_is_valid(self) -> None:
+        manifest = load_manifest(Path("examples/victory-jingle.yaml"))
+        self.assertEqual(len(manifest["assets"]), 3)
+        self.assertTrue(
+            all(asset["preset"] == "victory_jingle" for asset in manifest["assets"])
+        )
+
+    def test_victory_jingle_rejects_unknown_tone(self) -> None:
+        invalid = copy.deepcopy(
+            load_manifest(Path("examples/victory-jingle.yaml"))
+        )
+        invalid["assets"][0]["params"]["tone"] = "broken"
+        with self.assertRaises(ManifestValidationError) as context:
+            validate_manifest(invalid)
+        self.assertIn(
+            "assets[0].params.tone",
+            {issue.path for issue in context.exception.issues},
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

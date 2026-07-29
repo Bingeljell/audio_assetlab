@@ -52,7 +52,7 @@ a machine-readable success or error result with dotted field paths.
 | `postprocess` | No | Ordered processing operations. |
 
 Initial procedural presets are `ball_impact`, `beep`, `error_buzz`,
-`success`, `whoosh`, and `game_loop`.
+`success`, `victory_jingle`, `whoosh`, and `game_loop`.
 
 Stable Audio 3 Small-SFX requires a non-empty `prompt`, supports durations up
 to 120 seconds, and accepts `steps` (`1`–`16`), `cfg` (`0`–`10`), and `apg`
@@ -75,6 +75,7 @@ auditioned for clipping before use.
 | `beep` | `frequency_hz`: `20`–`20000`; `waveform`: `sine`, `square`, or `triangle` |
 | `error_buzz` | `frequency_hz`: `20`–`20000` |
 | `success` | `frequency_hz`: `20`–`20000` |
+| `victory_jingle` | `root_note`: note such as `C5`; `tone`: `bell`, `marimba`, or `arcade`; `brightness`: `0`–`1` |
 | `whoosh` | `brightness`: `0`–`1` |
 | `game_loop` | `bpm`: `40`–`240`; `root_note`: note and octave such as `C4` or `F#3` |
 

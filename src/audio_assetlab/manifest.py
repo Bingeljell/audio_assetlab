@@ -42,6 +42,7 @@ PRESETS = {
     "beep",
     "error_buzz",
     "success",
+    "victory_jingle",
     "whoosh",
     "game_loop",
 }
@@ -57,6 +58,7 @@ PARAM_KEYS = {
     "beep": {"frequency_hz", "waveform"},
     "error_buzz": {"frequency_hz"},
     "success": {"frequency_hz"},
+    "victory_jingle": {"root_note", "tone", "brightness"},
     "whoosh": {"brightness"},
     "game_loop": {"bpm", "root_note"},
 }
@@ -376,6 +378,24 @@ def _validate_procedural_params(
         _bounded_param(params, "frequency_hz", 20, 20000, path, issues)
     elif preset in {"error_buzz", "success"}:
         _bounded_param(params, "frequency_hz", 20, 20000, path, issues)
+    elif preset == "victory_jingle":
+        tone = params.get("tone", "bell")
+        if tone not in {"bell", "marimba", "arcade"}:
+            issues.append(
+                ValidationIssue(
+                    f"{path}.tone", "must be bell, marimba, or arcade"
+                )
+            )
+        root_note = params.get("root_note", "C5")
+        if not isinstance(root_note, str) or not re.fullmatch(
+            r"[A-G](?:#)?[0-8]", root_note
+        ):
+            issues.append(
+                ValidationIssue(
+                    f"{path}.root_note", "must be a note such as C5 or F#4"
+                )
+            )
+        _bounded_param(params, "brightness", 0, 1, path, issues)
     elif preset == "whoosh":
         _bounded_param(params, "brightness", 0, 1, path, issues)
     elif preset == "game_loop":

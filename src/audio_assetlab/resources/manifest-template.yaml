@@ -31,6 +31,22 @@ assets:
       - op: peak_normalize
         peak_db: -3
 
+  # Clean tonal cues are deterministic; choose bell, marimba, or arcade.
+  - id: example-victory-jingle
+    kind: sfx
+    engine: procedural
+    preset: victory_jingle
+    duration: 1.4
+    seeds: [9501]
+    license: NOASSERTION
+    params:
+      root_note: C5
+      tone: bell
+      brightness: 0.55
+    postprocess:
+      - op: peak_normalize
+        peak_db: -2
+
   # Prompt-driven SFX requires the separately installed Stable Audio MLX runtime.
   - id: example-impact
     kind: sfx
