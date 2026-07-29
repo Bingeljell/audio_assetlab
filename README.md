@@ -35,6 +35,7 @@ uv run audio-lab --schema
 uv run audio-lab validate examples/procedural-pack.yaml
 uv run audio-lab generate examples/procedural-pack.yaml
 uv run audio-lab build examples/procedural-pack.yaml
+uv run audio-lab verify examples/procedural-pack.yaml
 ```
 
 - `--format` prints a commented manifest template.
@@ -43,6 +44,8 @@ uv run audio-lab build examples/procedural-pack.yaml
 - `generate` creates deterministic seed-addressed 24-bit WAV candidates.
 - `build` generates candidates, processes selected variants, preserves 24-bit
   WAV masters, creates delivery exports, and writes provenance.
+- `verify` checks output existence, readability, duration, sample rate,
+  clipping, hashes, and provenance consistency.
 
 To copy delivery exports into a consumer repository, supply an explicit target:
 
@@ -69,3 +72,9 @@ not depend on it.
 - Python 3.11 or newer
 - [uv](https://docs.astral.sh/uv/) for the project-local environment
 - FFmpeg for delivery exports
+
+## Tests
+
+```console
+uv run python -m unittest discover -v
+```

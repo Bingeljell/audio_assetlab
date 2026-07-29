@@ -20,6 +20,7 @@ assets:
     duration: 0.25
     seeds: [42]
     variants_to_keep: 1
+    license: NOASSERTION
     params:
       frequency_hz: 880
       waveform: sine

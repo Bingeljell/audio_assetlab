@@ -36,6 +36,15 @@ def ffmpeg_version(ffmpeg: str) -> str | None:
     return result.stdout.splitlines()[0] if result.stdout else None
 
 
+def portable_path(path: Path) -> str:
+    """Prefer a current-workspace-relative path while preserving external paths."""
+    resolved = path.resolve()
+    try:
+        return str(resolved.relative_to(Path.cwd().resolve()))
+    except ValueError:
+        return str(resolved)
+
+
 def write_provenance(
     path: Path,
     *,
@@ -80,19 +89,19 @@ def write_provenance(
             "master_encoding": "24-bit PCM WAV",
         },
         "source": {
-            "manifest_path": str(manifest_path.resolve()),
+            "manifest_path": portable_path(manifest_path),
             "manifest_sha256": sha256_file(manifest_path),
-            "candidate_path": str(candidate_path.resolve()),
+            "candidate_path": portable_path(candidate_path),
             "candidate_sha256": sha256_file(candidate_path),
         },
         "outputs": {
             "master": {
-                "path": str(master_path.resolve()),
+                "path": portable_path(master_path),
                 "sha256": sha256_file(master_path),
             },
             "exports": [
                 {
-                    "path": str(export_path.resolve()),
+                    "path": portable_path(export_path),
                     "sha256": sha256_file(export_path),
                 }
                 for export_path in export_paths
@@ -101,7 +110,7 @@ def write_provenance(
         "licenses": {
             "code": "NOASSERTION",
             "model": "not applicable",
-            "asset": "NOASSERTION",
+            "asset": asset.get("license", "NOASSERTION"),
         },
         "environment": {
             "python": platform.python_version(),

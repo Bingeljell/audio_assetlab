@@ -48,6 +48,7 @@ a machine-readable success or error result with dotted field paths.
 | `params` | No | Preset-specific synthesis controls. |
 | `prompt` | For AI engines | Positive text prompt retained in provenance. |
 | `negative_prompt` | No | Undesired content retained in provenance. |
+| `license` | No | Asset license or `NOASSERTION` when undecided. |
 | `postprocess` | No | Ordered processing operations. |
 
 Initial procedural presets are `ball_impact`, `beep`, `error_buzz`,

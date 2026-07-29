@@ -17,6 +17,7 @@ from audio_assetlab.build import (
 )
 from audio_assetlab.generate import OutputExistsError, generate_candidates
 from audio_assetlab.manifest import ManifestValidationError, load_manifest
+from audio_assetlab.verify import verify_workspace
 
 
 def _resource_text(name: str) -> str:
@@ -105,6 +106,22 @@ def _build_parser() -> argparse.ArgumentParser:
         "--json",
         action="store_true",
         help="emit a machine-readable build result",
+    )
+    verify_parser = subparsers.add_parser(
+        "verify",
+        help="verify built audio, exports, hashes, and provenance",
+    )
+    verify_parser.add_argument("manifest", type=Path, help="path to a YAML manifest")
+    verify_parser.add_argument(
+        "--workspace",
+        type=Path,
+        default=Path("."),
+        help="workspace containing library/ and exports/ (default: current directory)",
+    )
+    verify_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="emit a machine-readable verification result",
     )
     return parser
 
@@ -304,6 +321,40 @@ def _build_command(
     return 0
 
 
+def _verify_command(path: Path, *, workspace: Path, as_json: bool) -> int:
+    try:
+        manifest = load_manifest(path)
+    except ManifestValidationError as error:
+        issues = [
+            {"path": issue.path, "message": issue.message} for issue in error.issues
+        ]
+    else:
+        issues = [
+            {"path": issue.path, "message": issue.message}
+            for issue in verify_workspace(manifest, workspace)
+        ]
+
+    if as_json:
+        print(
+            json.dumps(
+                {
+                    "valid": not issues,
+                    "manifest": str(path),
+                    "workspace": str(workspace),
+                    "errors": issues,
+                },
+                indent=2,
+            )
+        )
+    elif issues:
+        print(f"Verification failed: {path}", file=sys.stderr)
+        for issue in issues:
+            print(f"  {issue['path']}: {issue['message']}", file=sys.stderr)
+    else:
+        print(f"Verified build: {path} in {workspace}")
+    return 0 if not issues else 4
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the Audio Asset Lab CLI."""
     parser = _build_parser()
@@ -331,6 +382,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             workspace=args.workspace,
             target=args.target,
             force=args.force,
+            as_json=args.json,
+        )
+    if args.command == "verify":
+        return _verify_command(
+            args.manifest,
+            workspace=args.workspace,
             as_json=args.json,
         )
 

@@ -107,6 +107,11 @@
         "negative_prompt": {
           "type": "string"
         },
+        "license": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Asset license or NOASSERTION when it has not been decided"
+        },
         "postprocess": {
           "type": "array",
           "items": {

@@ -23,6 +23,7 @@ ASSET_KEYS = {
     "params",
     "prompt",
     "negative_prompt",
+    "license",
     "postprocess",
 }
 PRESETS = {
@@ -270,6 +271,12 @@ def _validate_asset(
     for prompt_field in ("prompt", "negative_prompt"):
         if prompt_field in asset and not isinstance(asset[prompt_field], str):
             issues.append(ValidationIssue(f"{path}.{prompt_field}", "must be a string"))
+    if "license" in asset and (
+        not isinstance(asset["license"], str) or not asset["license"].strip()
+    ):
+        issues.append(
+            ValidationIssue(f"{path}.license", "must be a non-empty string")
+        )
     if "postprocess" in asset:
         _validate_postprocess(
             asset["postprocess"], f"{path}.postprocess", duration, issues

@@ -86,3 +86,10 @@ rebuilding those paths.
 
 When `--target` is supplied, exports are copied beneath
 `TARGET/PROJECT/ASSET_ID/`. No target path is inferred automatically.
+
+## Verification
+
+`audio-lab verify` checks that expected masters, exports, and provenance exist;
+that audio is readable, non-silent, within the requested duration, at the
+requested sample rate, and below digital full scale; and that recorded SHA-256
+hashes match the files on disk.

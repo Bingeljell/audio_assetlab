@@ -17,6 +17,7 @@ assets:
     duration: 0.8
     seeds: [142, 143, 144]
     variants_to_keep: 3
+    license: NOASSERTION
     params:
       material: wood
       intensity: 0.45
@@ -36,6 +37,7 @@ assets:
     preset: beep
     duration: 0.25
     seeds: [210]
+    license: NOASSERTION
     params:
       frequency_hz: 880
       waveform: sine
@@ -52,6 +54,7 @@ assets:
     preset: error_buzz
     duration: 0.45
     seeds: [310]
+    license: NOASSERTION
     postprocess:
       - op: fade
         in_ms: 2
@@ -65,6 +68,7 @@ assets:
     preset: success
     duration: 0.6
     seeds: [410]
+    license: NOASSERTION
     postprocess:
       - op: fade
         in_ms: 3
@@ -78,6 +82,7 @@ assets:
     preset: whoosh
     duration: 0.8
     seeds: [510]
+    license: NOASSERTION
     postprocess:
       - op: fade
         in_ms: 20
@@ -91,6 +96,7 @@ assets:
     preset: game_loop
     duration: 16
     seeds: [610]
+    license: NOASSERTION
     params:
       bpm: 120
       root_note: C4
