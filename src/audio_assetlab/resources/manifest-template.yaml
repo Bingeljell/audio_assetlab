@@ -53,3 +53,25 @@ assets:
         out_ms: 60
       - op: peak_normalize
         peak_db: -1
+
+  # Prompt-driven music shares the separately installed Stable Audio runtime.
+  - id: example-music-bed
+    kind: music
+    engine: stable-audio-3-small-music
+    prompt: >
+      Playful instrumental puzzle game music, light marimba and soft synth,
+      relaxed 100 BPM, no vocals, simple repeating arrangement
+    negative_prompt: vocals, speech, dramatic changes, heavy bass
+    duration: 30
+    seeds: [8101, 8102, 8103]
+    variants_to_keep: 2
+    license: Stability AI Community License
+    params:
+      steps: 8
+      cfg: 3.0
+      apg: 1.0
+    postprocess:
+      - op: loop
+        crossfade_ms: 1200
+      - op: peak_normalize
+        peak_db: -1

@@ -1,0 +1,61 @@
+version: 1
+project: stable-audio-music-proof
+
+defaults:
+  sample_rate: 48000
+  channels: stereo
+  master_format: wav
+  exports:
+    - wav
+    - ogg
+    - mp3
+
+assets:
+  - id: ballsort-background-loop
+    kind: music
+    engine: stable-audio-3-small-music
+    prompt: >
+      Playful instrumental puzzle game background music, light marimba,
+      gentle plucked synth and soft percussion, relaxed 100 BPM, cheerful,
+      unobtrusive, simple repeating arrangement, clean studio production
+    negative_prompt: >
+      vocals, speech, cinematic drama, aggressive drums, heavy bass,
+      sound effects, abrupt ending
+    duration: 45
+    seeds: [8101, 8102, 8103, 8104]
+    variants_to_keep: 2
+    license: Stability AI Community License
+    params:
+      steps: 8
+      cfg: 3.0
+      apg: 1.0
+    postprocess:
+      - op: loop
+        crossfade_ms: 1500
+      - op: peak_normalize
+        peak_db: -1
+
+  - id: upbeat-product-video-bed
+    kind: music
+    engine: stable-audio-3-small-music
+    prompt: >
+      Modern upbeat instrumental product demo music, warm electronic pulse,
+      crisp light percussion, optimistic melodic hook, 118 BPM, polished,
+      energetic but leaves space for narration, clear ending
+    negative_prompt: >
+      vocals, speech, lyrics, overpowering lead, distorted bass,
+      cinematic trailer impacts
+    duration: 30
+    seeds: [8201, 8202, 8203, 8204]
+    variants_to_keep: 2
+    license: Stability AI Community License
+    params:
+      steps: 8
+      cfg: 3.0
+      apg: 1.0
+    postprocess:
+      - op: fade
+        in_ms: 200
+        out_ms: 1200
+      - op: peak_normalize
+        peak_db: -1

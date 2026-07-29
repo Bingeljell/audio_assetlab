@@ -40,7 +40,7 @@ a machine-readable success or error result with dotted field paths.
 | --- | --- | --- |
 | `id` | Yes | Unique filesystem-safe asset identifier. |
 | `kind` | Yes | `sfx` or `music`. |
-| `engine` | Yes | `procedural` or `stable-audio-3-small-sfx`. |
+| `engine` | Yes | `procedural`, `stable-audio-3-small-sfx`, or `stable-audio-3-small-music`. |
 | `preset` | For procedural | Procedural synthesis recipe. Not used by prompt-driven engines. |
 | `duration` | Yes | Requested duration in seconds, greater than zero. |
 | `seeds` | Yes | One or more integer seeds used for reproducible candidates. |
@@ -58,6 +58,11 @@ Stable Audio 3 Small-SFX requires a non-empty `prompt`, supports durations up
 to 120 seconds, and accepts `steps` (`1`–`16`), `cfg` (`0`–`10`), and `apg`
 (`0`–`1`) in `params`. The separate MLX runtime must be installed before
 generation; manifest validation does not download or load the model.
+
+Stable Audio 3 Small-Music uses the same controls and duration limit, requires
+`kind: music`, and shares the isolated MLX runtime. Model output is not assumed
+to form a seamless loop; use the `loop` post-processing operation and audition
+the resulting boundary.
 
 ### Procedural preset parameters
 

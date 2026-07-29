@@ -72,6 +72,28 @@ class ManifestTests(unittest.TestCase):
         self.assertIn("assets[0].params.steps", paths)
         self.assertIn("assets[0].params.cfg", paths)
 
+    def test_stable_audio_music_example_is_valid(self) -> None:
+        manifest = load_manifest(Path("examples/stable-audio-music.yaml"))
+        self.assertEqual(len(manifest["assets"]), 2)
+        self.assertTrue(
+            all(
+                asset["engine"] == "stable-audio-3-small-music"
+                for asset in manifest["assets"]
+            )
+        )
+
+    def test_stable_audio_music_requires_music_kind(self) -> None:
+        invalid = copy.deepcopy(
+            load_manifest(Path("examples/stable-audio-music.yaml"))
+        )
+        invalid["assets"][0]["kind"] = "sfx"
+        with self.assertRaises(ManifestValidationError) as context:
+            validate_manifest(invalid)
+        self.assertIn(
+            "assets[0].kind",
+            {issue.path for issue in context.exception.issues},
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
