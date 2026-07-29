@@ -58,7 +58,9 @@ Generated candidates, masters, provenance, and exports are ignored by Git
 unless a proof fixture is intentionally added.
 
 See [docs/manifest-format.md](docs/manifest-format.md) for the manifest contract
-and [docs/architecture.md](docs/architecture.md) for system boundaries.
+and [docs/architecture.md](docs/architecture.md) for system boundaries. The
+audited prompt-driven SFX integration is specified in
+[docs/stable-audio-sfx.md](docs/stable-audio-sfx.md).
 
 ## Local text-model tools
 

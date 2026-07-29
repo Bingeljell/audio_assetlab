@@ -41,6 +41,11 @@ Model-backed adapters run in separate processes and may use separate virtual
 environments. This prevents dependency conflicts and ensures that model memory
 is released after a job.
 
+The first model-backed adapter is Stable Audio 3 Small-SFX using Stability AI's
+official pure-MLX runtime. Its source, environment, and shared-cache weight
+symlinks live under an ignored `.runtimes/` directory. See
+`docs/stable-audio-sfx.md` for the audited integration contract.
+
 ### Processing and export
 
 Selected candidates pass through explicit manifest-defined processing steps.
@@ -75,7 +80,8 @@ input so builds do not depend on an LLM response.
 2. Deterministic procedural synthesis and candidate generation.
 3. Post-processing, WAV masters, OGG/MP3 exports, and provenance.
 4. Automated validation and a procedural proof pack.
-5. Stable Audio MLX integration in an isolated environment after approval.
+5. Stable Audio 3 Small-SFX MLX integration in an isolated environment after
+   dependency, weight-download, and license approval.
 
 ## Build safety
 
