@@ -1,0 +1,87 @@
+# Manifest format
+
+Audio Asset Lab manifests are UTF-8 YAML files. They describe what to generate,
+how to process it, which formats to export, and the information required to
+reproduce it.
+
+The CLI is the canonical discovery mechanism:
+
+```console
+audio-lab --format
+audio-lab --schema
+audio-lab validate path/to/manifest.yaml
+```
+
+`--format` emits a ready-to-edit YAML template. `--schema` emits JSON Schema for
+agents, editors, and other tooling.
+
+## Top-level fields
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `version` | Yes | Manifest contract version. Initially `1`. |
+| `project` | Yes | Stable, filesystem-safe project identifier. |
+| `defaults` | No | Default audio and export settings shared by all assets. |
+| `assets` | Yes | One or more asset definitions. Asset IDs must be unique. |
+
+## Defaults
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `sample_rate` | `48000` | Output sample rate in Hz. |
+| `channels` | `mono` | `mono` or `stereo`. |
+| `master_format` | `wav` | Lossless master format; currently always WAV. |
+| `exports` | `[wav]` | Delivery formats chosen from `wav`, `ogg`, and `mp3`. |
+
+## Asset fields
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `id` | Yes | Unique filesystem-safe asset identifier. |
+| `kind` | Yes | `sfx` or `music`. |
+| `engine` | Yes | Generator adapter. Initially `procedural`. |
+| `preset` | For procedural | Procedural synthesis recipe. |
+| `duration` | Yes | Requested duration in seconds, greater than zero. |
+| `seeds` | Yes | One or more integer seeds used for reproducible candidates. |
+| `variants_to_keep` | No | Candidate count retained as masters; defaults to `1`. |
+| `params` | No | Preset-specific synthesis controls. |
+| `prompt` | For AI engines | Positive text prompt retained in provenance. |
+| `negative_prompt` | No | Undesired content retained in provenance. |
+| `postprocess` | No | Ordered processing operations. |
+
+Initial procedural presets are `ball_impact`, `beep`, `error_buzz`,
+`success`, `whoosh`, and `game_loop`.
+
+## Post-processing
+
+Each item is an object with an `op` field and optional operation settings:
+
+```yaml
+postprocess:
+  - op: trim_silence
+    threshold_db: -50
+  - op: fade
+    in_ms: 5
+    out_ms: 20
+  - op: mono
+  - op: peak_normalize
+    peak_db: -1
+  - op: loop
+    crossfade_ms: 80
+```
+
+Supported operations will be validated before generation. An unknown operation
+is an error rather than being silently ignored.
+
+## Reproducibility
+
+The manifest, generator version, seed, generated duration, processing steps,
+tool versions, file hashes, source paths, output paths, and applicable licenses
+are recorded in provenance. Given the same supported environment and manifest,
+procedural generation must produce the same samples.
+
+## Path behavior
+
+Build output defaults to the local `library/` and `exports/` directories.
+A target consumer repository may be supplied explicitly at export time. The CLI
+must never infer or modify a target repository without a requested target path.

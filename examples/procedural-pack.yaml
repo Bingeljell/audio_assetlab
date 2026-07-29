@@ -1,0 +1,101 @@
+version: 1
+project: procedural-proof-pack
+
+defaults:
+  sample_rate: 48000
+  channels: mono
+  master_format: wav
+  exports:
+    - wav
+    - ogg
+
+assets:
+  - id: ball_wood_light
+    kind: sfx
+    engine: procedural
+    preset: ball_impact
+    duration: 0.8
+    seeds: [142, 143, 144]
+    variants_to_keep: 3
+    params:
+      material: wood
+      intensity: 0.45
+    postprocess:
+      - op: trim_silence
+        threshold_db: -50
+      - op: fade
+        in_ms: 2
+        out_ms: 30
+      - op: mono
+      - op: peak_normalize
+        peak_db: -1
+
+  - id: ui_confirm
+    kind: sfx
+    engine: procedural
+    preset: beep
+    duration: 0.25
+    seeds: [210]
+    params:
+      frequency_hz: 880
+      waveform: sine
+    postprocess:
+      - op: fade
+        in_ms: 3
+        out_ms: 25
+      - op: peak_normalize
+        peak_db: -3
+
+  - id: ui_error
+    kind: sfx
+    engine: procedural
+    preset: error_buzz
+    duration: 0.45
+    seeds: [310]
+    postprocess:
+      - op: fade
+        in_ms: 2
+        out_ms: 35
+      - op: peak_normalize
+        peak_db: -3
+
+  - id: ui_success
+    kind: sfx
+    engine: procedural
+    preset: success
+    duration: 0.6
+    seeds: [410]
+    postprocess:
+      - op: fade
+        in_ms: 3
+        out_ms: 40
+      - op: peak_normalize
+        peak_db: -2
+
+  - id: transition_whoosh
+    kind: sfx
+    engine: procedural
+    preset: whoosh
+    duration: 0.8
+    seeds: [510]
+    postprocess:
+      - op: fade
+        in_ms: 20
+        out_ms: 40
+      - op: peak_normalize
+        peak_db: -1
+
+  - id: game_loop
+    kind: music
+    engine: procedural
+    preset: game_loop
+    duration: 16
+    seeds: [610]
+    params:
+      bpm: 120
+      root_note: C4
+    postprocess:
+      - op: loop
+        crossfade_ms: 80
+      - op: peak_normalize
+        peak_db: -1

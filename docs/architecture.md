@@ -1,0 +1,76 @@
+# Architecture
+
+## Design goals
+
+- Provide one stable interface for procedural and model-backed audio generation.
+- Keep generation reproducible from a manifest and seed.
+- Preserve lossless masters and detailed provenance.
+- Keep audio models and their environments out of consumer repositories.
+- Load large models for one job and release their memory afterward by default.
+- Avoid duplicating model weights already present in shared machine caches.
+
+## Components
+
+```text
+CLI
+├── manifest template and JSON Schema discovery
+├── manifest loading and validation
+└── build orchestration
+    ├── generator adapter
+    │   ├── procedural (project Python environment)
+    │   └── model runner (isolated environment/process)
+    ├── post-processing
+    ├── master and delivery export
+    ├── provenance writer
+    └── optional target-repository copy
+```
+
+### CLI and manifest layer
+
+The CLI is the public contract for people, agents, and consumer repositories.
+It exposes a documented YAML format, a machine-readable JSON Schema, validation,
+and a single build command.
+
+### Generator adapters
+
+Every generator adapter receives a normalized asset request and returns one or
+more lossless candidate files plus generation metadata. The first adapter is a
+deterministic procedural synthesizer.
+
+Model-backed adapters run in separate processes and may use separate virtual
+environments. This prevents dependency conflicts and ensures that model memory
+is released after a job.
+
+### Processing and export
+
+Selected candidates pass through explicit manifest-defined processing steps.
+The pipeline retains a WAV master and creates requested delivery formats with
+FFmpeg. Processing operations and tool versions are written to provenance.
+
+### Storage
+
+```text
+library/
+├── candidates/   # generated candidates; ignored by default
+├── masters/      # selected lossless masters
+└── provenance/   # reproducibility and licensing records
+exports/          # delivery copies for consumer projects
+```
+
+Bulk generated output is local workspace data rather than source code. Small,
+intentional proof assets may be committed as fixtures.
+
+## LM Studio and Ollama
+
+LM Studio and Ollama serve text-oriented models and are not part of the audio
+generation runtime. They may later assist with prompt expansion or manifest
+authoring through an optional integration. The canonical manifest remains the
+input so builds do not depend on an LLM response.
+
+## Initial delivery phases
+
+1. Manifest documentation, schema discovery, loading, and validation.
+2. Deterministic procedural synthesis and candidate generation.
+3. Post-processing, WAV masters, OGG/MP3 exports, and provenance.
+4. Automated validation and a procedural proof pack.
+5. Stable Audio MLX integration in an isolated environment after approval.
