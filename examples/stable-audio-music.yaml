@@ -27,7 +27,7 @@ assets:
     license: Stability AI Community License
     params:
       steps: 8
-      cfg: 3.0
+      cfg: 1.0
       apg: 1.0
     postprocess:
       - op: loop
@@ -51,7 +51,7 @@ assets:
     license: Stability AI Community License
     params:
       steps: 8
-      cfg: 3.0
+      cfg: 1.0
       apg: 1.0
     postprocess:
       - op: fade

@@ -62,7 +62,9 @@ generation; manifest validation does not download or load the model.
 Stable Audio 3 Small-Music uses the same controls and duration limit, requires
 `kind: music`, and shares the isolated MLX runtime. Model output is not assumed
 to form a seamless loop; use the `loop` post-processing operation and audition
-the resulting boundary.
+the resulting boundary. Start music generation at the model's default
+`cfg: 1.0`; stronger guidance can overdrive the decoded waveform and should be
+auditioned for clipping before use.
 
 ### Procedural preset parameters
 

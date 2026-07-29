@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+2026-07-29 > Changed > examples/stable-audio-music.yaml, src/audio_assetlab/resources/manifest-template.yaml, docs/manifest-format.md > Set music examples to the clean default guidance after real inference showed stronger guidance could clip the decoded waveform.
+
 2026-07-29 > Fixed > src/audio_assetlab/stable_audio_runtime.py, tests/test_stable_audio_runtime.py > Preserved the pinned Hugging Face snapshot revision when snapshot files resolve onward to blob storage and required the expected revision for engine readiness.
 
 2026-07-29 > Added > src/audio_assetlab/generate.py, src/audio_assetlab/provenance.py, tests/test_build.py, README.md, docs/architecture.md, docs/product-use-cases.md > Integrated Small-Music candidates into mastering and export, recorded the exact music model and licenses in provenance, and documented setup and architecture.
