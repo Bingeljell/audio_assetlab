@@ -57,7 +57,8 @@ Initial procedural presets are `ball_impact`, `beep`, `error_buzz`,
 Stable Audio 3 Small-SFX requires a non-empty `prompt`, supports durations up
 to 120 seconds, and accepts `steps` (`1`–`16`), `cfg` (`0`–`10`), and `apg`
 (`0`–`1`) in `params`. The separate MLX runtime must be installed before
-generation; manifest validation does not download or load the model.
+generation; manifest validation does not download or load the model. Use it for
+non-tonal effects rather than short clean notes or victory jingles.
 
 Stable Audio 3 Small-Music uses the same controls and duration limit, requires
 `kind: music`, and shares the isolated MLX runtime. Model output is not assumed

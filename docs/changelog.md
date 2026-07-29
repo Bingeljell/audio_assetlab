@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+2026-07-29 > Fixed > examples/stable-audio-sfx.yaml, src/audio_assetlab/resources/manifest-template.yaml, docs/stable-audio-sfx.md, docs/product-use-cases.md, docs/manifest-format.md > Replaced the misleading model-generated victory example with a non-tonal impact and documented the validated routing of short tonal cues to procedural synthesis.
+
 2026-07-29 > Changed > examples/stable-audio-music.yaml, src/audio_assetlab/resources/manifest-template.yaml, docs/manifest-format.md > Set music examples to the clean default guidance after real inference showed stronger guidance could clip the decoded waveform.
 
 2026-07-29 > Fixed > src/audio_assetlab/stable_audio_runtime.py, tests/test_stable_audio_runtime.py > Preserved the pinned Hugging Face snapshot revision when snapshot files resolve onward to blob storage and required the expected revision for engine readiness.

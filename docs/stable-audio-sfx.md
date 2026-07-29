@@ -106,26 +106,26 @@ must require explicit license acknowledgement before downloading weights.
 The first adapter will support text-to-audio only:
 
 ```yaml
-- id: victory-celebration
+- id: wooden-ball-impact
   kind: sfx
   engine: stable-audio-3-small-sfx
   prompt: >
-    Bright playful arcade victory celebration, short sparkling chime,
-    cheerful upward flourish, isolated studio sound effect
+    Single wooden game ball dropping onto a smooth wooden board,
+    compact hollow impact, warm natural resonance, isolated studio recording
   negative_prompt: >
-    speech, crowd, ambience, background music, long reverb
-  duration: 2.5
+    music, melody, speech, ambience, scraping, metallic ringing
+  duration: 1.0
   seeds: [7101, 7102, 7103, 7104]
   variants_to_keep: 3
   license: Stability AI Community License
   params:
     steps: 8
-    cfg: 3.0
+    cfg: 1.0
     apg: 1.0
   postprocess:
     - op: fade
       in_ms: 3
-      out_ms: 60
+      out_ms: 40
     - op: peak_normalize
       peak_db: -1
 ```
@@ -146,6 +146,19 @@ manifest's requested sample rate and channel layout before post-processing.
 
 Audio-to-audio, inpainting, LoRA training, and server/batch mode are explicitly
 out of scope for this first adapter.
+
+## Validated use boundary
+
+Manual tests on the pinned Small-SFX runtime produced harsh, garbled results
+for short tonal victory chimes even when the waveform itself was not clipped.
+Small-SFX should therefore be used for non-tonal effects such as impacts,
+whooshes, crashes, textures, and environmental sounds. It is not the preferred
+engine for clean notes or short musical UI feedback.
+
+Use the deterministic procedural `success` preset for a short clean victory
+notification. Use Small-Music for a longer victory-screen cue or background
+track; very short generated music stings are also inconsistent and should not
+be treated as a reliable replacement for procedural UI synthesis.
 
 ## Safety and reproducibility
 

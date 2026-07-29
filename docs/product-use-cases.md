@@ -22,8 +22,8 @@ not be introduced as a silent fallback.
 
 | Need | Preferred engine | Output |
 | --- | --- | --- |
-| Simple deterministic game sounds | `procedural` | Seeded synthesized SFX |
-| Prompt-driven SFX and video sound design | `stable-audio-3-small-sfx` | Up to 120 seconds, stereo |
+| Clean tonal UI and victory notifications | `procedural` | Deterministic `beep` or `success` cue |
+| Prompt-driven non-tonal SFX and video sound design | `stable-audio-3-small-sfx` | Impacts, crashes, whooshes, textures, ambience |
 | Game background music and video music beds | `stable-audio-3-small-music` | Up to 120 seconds, stereo |
 | Audio made in a browser or obtained elsewhere | Future `import` engine | Normalized, mastered, licensed asset |
 
@@ -41,6 +41,11 @@ weights but only one copy of the shared components:
 
 MusicGen is intentionally unsupported because its non-commercial weight
 license is unsuitable for assets that may later promote paid products.
+
+Short generated victory stings are not reliable with either Small-SFX or
+Small-Music. For the ball-sort game, use the procedural `success` preset for a
+brief tonal notification. If the victory screen needs music, generate a longer
+Small-Music cue with enough time to establish a coherent phrase.
 
 ## Licensing boundary
 
