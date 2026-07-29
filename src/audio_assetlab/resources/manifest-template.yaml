@@ -30,3 +30,26 @@ assets:
         out_ms: 25
       - op: peak_normalize
         peak_db: -3
+
+  # Prompt-driven SFX requires the separately installed Stable Audio MLX runtime.
+  - id: example-celebration
+    kind: sfx
+    engine: stable-audio-3-small-sfx
+    prompt: >
+      Bright playful arcade victory celebration, short sparkling chime,
+      cheerful upward flourish, isolated studio sound effect
+    negative_prompt: speech, crowd, ambience, background music, long reverb
+    duration: 2.5
+    seeds: [7101, 7102, 7103]
+    variants_to_keep: 2
+    license: Stability AI Community License
+    params:
+      steps: 8
+      cfg: 3.0
+      apg: 1.0
+    postprocess:
+      - op: fade
+        in_ms: 3
+        out_ms: 60
+      - op: peak_normalize
+        peak_db: -1

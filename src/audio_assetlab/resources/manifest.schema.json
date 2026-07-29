@@ -60,7 +60,7 @@
     "asset": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "kind", "engine", "preset", "duration", "seeds"],
+      "required": ["id", "kind", "engine", "duration", "seeds"],
       "properties": {
         "id": {
           "$ref": "#/$defs/identifier"
@@ -69,7 +69,7 @@
           "enum": ["sfx", "music"]
         },
         "engine": {
-          "const": "procedural"
+          "enum": ["procedural", "stable-audio-3-small-sfx"]
         },
         "preset": {
           "enum": [
@@ -118,7 +118,68 @@
             "$ref": "#/$defs/postprocess"
           }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "engine": {"const": "procedural"}
+            },
+            "required": ["engine"]
+          },
+          "then": {
+            "required": ["preset"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "engine": {"const": "stable-audio-3-small-sfx"}
+            },
+            "required": ["engine"]
+          },
+          "then": {
+            "required": ["prompt"],
+            "properties": {
+              "kind": {"const": "sfx"},
+              "preset": false,
+              "duration": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 120
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "steps": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 16,
+                    "default": 8
+                  },
+                  "cfg": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 1
+                  },
+                  "apg": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "postprocess": {
       "oneOf": [
