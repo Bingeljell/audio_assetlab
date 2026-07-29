@@ -8,6 +8,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from audio_assetlab.stable_audio_runtime import (
+    STABLE_AUDIO_MUSIC_ENGINE,
+    STABLE_AUDIO_SFX_ENGINE,
     SOURCE_REVISION,
     WEIGHTS_REVISION,
     RuntimeStatus,
@@ -26,7 +28,23 @@ class StableAudioRuntimeTests(unittest.TestCase):
             self.assertEqual(len(status.missing_weights), 3)
             self.assertFalse(runtime.exists())
 
-    def test_adapter_passes_explicit_seed_and_offline_environment(self) -> None:
+    def test_music_status_requires_music_diffusion_weight(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = Path(directory) / "missing"
+            status = inspect_runtime(
+                runtime,
+                engine=STABLE_AUDIO_MUSIC_ENGINE,
+            )
+            self.assertIn(
+                "models/mlx/dit_sm-music_f16.npz",
+                status.missing_weights,
+            )
+            self.assertNotIn(
+                "models/mlx/dit_sm-sfx_f16.npz",
+                status.missing_weights,
+            )
+
+    def test_adapter_passes_engine_seed_and_offline_environment(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             runtime = Path(directory) / "mlx"
             interpreter = runtime / ".venv" / "bin" / "python"
@@ -66,6 +84,7 @@ class StableAudioRuntimeTests(unittest.TestCase):
             )
             interpreter.chmod(0o755)
             status = RuntimeStatus(
+                engine=STABLE_AUDIO_MUSIC_ENGINE,
                 path=runtime,
                 source_present=True,
                 source_revision=SOURCE_REVISION,
@@ -76,6 +95,7 @@ class StableAudioRuntimeTests(unittest.TestCase):
             )
             output = Path(directory) / "candidate.wav"
             asset = {
+                "engine": STABLE_AUDIO_MUSIC_ENGINE,
                 "prompt": "short glass crash",
                 "negative_prompt": "music",
                 "duration": 0.1,
@@ -93,6 +113,7 @@ class StableAudioRuntimeTests(unittest.TestCase):
             )
             arguments = invocation["arguments"]
             self.assertEqual(arguments[arguments.index("--seed") + 1], "4321")
+            self.assertEqual(arguments[arguments.index("--dit") + 1], "sm-music")
             self.assertEqual(
                 arguments[arguments.index("--prompt") + 1], "short glass crash"
             )
@@ -100,6 +121,10 @@ class StableAudioRuntimeTests(unittest.TestCase):
             self.assertEqual(metadata["sample_rate"], 44100)
             self.assertEqual(metadata["channels"], "stereo")
             self.assertEqual(metadata["weights_revision"], WEIGHTS_REVISION)
+            self.assertEqual(
+                metadata["model_id"],
+                "stabilityai/stable-audio-3-small-music",
+            )
 
 
 if __name__ == "__main__":

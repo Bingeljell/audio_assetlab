@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+2026-07-29 > Changed > src/audio_assetlab/stable_audio_runtime.py, src/audio_assetlab/cli.py, scripts/setup-stable-audio-mlx, scripts/fetch_stable_audio_weights.py, tests/test_stable_audio_runtime.py > Generalized the isolated Stable Audio runtime for independently inspectable and downloadable Small-SFX and Small-Music engines with shared weights.
+
 2026-07-29 > Added > src/audio_assetlab/manifest.py, src/audio_assetlab/resources/manifest.schema.json, src/audio_assetlab/resources/manifest-template.yaml, examples/stable-audio-music.yaml, docs/manifest-format.md, tests/test_manifest.py > Added validated manifest and discovery support for Stable Audio 3 Small-Music with ball-sort and product-video examples.
 
 2026-07-29 > Added > docs/product-use-cases.md, README.md > Documented the ball-sort and HyperFrames audio use cases, commercially usable engine strategy, licensing boundary, and delivery roadmap.

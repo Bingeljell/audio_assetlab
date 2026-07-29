@@ -18,7 +18,7 @@ from audio_assetlab.build import (
 from audio_assetlab.generate import OutputExistsError, generate_candidates
 from audio_assetlab.manifest import ManifestValidationError, load_manifest
 from audio_assetlab.stable_audio_runtime import (
-    ENGINE as STABLE_AUDIO_SFX_ENGINE,
+    ENGINE_CONFIGS,
     StableAudioRuntimeError,
     inspect_runtime,
 )
@@ -141,7 +141,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     engine_status_parser.add_argument(
         "engine",
-        choices=[STABLE_AUDIO_SFX_ENGINE],
+        choices=sorted(ENGINE_CONFIGS),
     )
     engine_status_parser.add_argument(
         "--json",
@@ -268,14 +268,14 @@ def _generate_command(
     return 0
 
 
-def _engine_status_command(*, as_json: bool) -> int:
-    status = inspect_runtime()
+def _engine_status_command(engine: str, *, as_json: bool) -> int:
+    status = inspect_runtime(engine=engine)
     payload = status.as_dict()
     if as_json:
         print(json.dumps(payload, indent=2))
     else:
         label = "ready" if status.ready else "not ready"
-        print(f"{STABLE_AUDIO_SFX_ENGINE}: {label}")
+        print(f"{engine}: {label}")
         print(f"  runtime: {status.path}")
         print(
             f"  source: {'present' if status.source_present else 'missing'} "
@@ -446,7 +446,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             as_json=args.json,
         )
     if args.command == "engine" and args.engine_command == "status":
-        return _engine_status_command(as_json=args.json)
+        return _engine_status_command(args.engine, as_json=args.json)
 
     parser.print_help()
     return 0
