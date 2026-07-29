@@ -7,8 +7,18 @@
 - `AGENTS.md` — Established repository operating rules, Git workflow, changelog requirements, and Audio Asset Lab safeguards.
 - `.gitignore` — Excluded local operating-system metadata from version control.
 - `docs/changelog.md` — Created the required project change history.
+- `README.md`, `docs/architecture.md` — Documented the Audio Asset Lab workflow, component boundaries, model isolation, and optional role of local text-model tools.
+- `docs/manifest-format.md`, `examples/procedural-pack.yaml` — Defined the discoverable manifest contract and added a procedural proof-pack example.
+- `pyproject.toml`, `src/audio_assetlab/` — Added the installable Python package, self-describing CLI, packaged YAML template, JSON Schema, and field-level manifest validation.
+- `src/audio_assetlab/generators/procedural.py`, `src/audio_assetlab/audio.py`, `src/audio_assetlab/generate.py` — Added deterministic seeded procedural synthesis and safe 24-bit WAV candidate generation for six initial presets.
+- `src/audio_assetlab/build.py`, `src/audio_assetlab/processing.py`, `src/audio_assetlab/provenance.py` — Added guarded end-to-end builds with ordered processing, lossless masters, WAV/OGG/MP3 exports, target copying, hashes, and provenance.
+- `src/audio_assetlab/verify.py`, `tests/` — Added build verification and automated coverage for CLI discovery, manifests, procedural determinism, processing, exports, clipping, hashes, and provenance.
+- `proof/` — Added the reproducible procedural proof pack with 24-bit WAV masters, OGG delivery files, and per-variant provenance.
 - `scripts/committer` — Added the guarded, file-scoped commit helper to the repository baseline.
 
 ### Changed
 
 - `AGENTS.md`, `docs/changelog.md` — Adopted a grouped, release-ready changelog format based on Keep a Changelog.
+- `.gitignore` — Excluded local Python environments, caches, and generated audio workspaces.
+- `.gitignore`, `examples/procedural-pack.yaml` — Kept regenerable proof candidates out of Git and avoided duplicate WAV delivery files alongside committed lossless masters.
+- `.python-version` — Pinned the project environment to Python 3.13 for reproducible local execution.

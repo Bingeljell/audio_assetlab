@@ -1,1 +1,16 @@
 .DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+
+# Generated workspace audio. Intentional proof fixtures may be force-added.
+library/candidates/
+library/masters/
+library/provenance/
+exports/
+
+# The committed proof pack keeps masters, delivery OGGs, and provenance only.
+proof/library/candidates/

@@ -1,0 +1,399 @@
+"""Command-line interface for Audio Asset Lab."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from importlib.resources import files
+from pathlib import Path
+from typing import Sequence
+
+from audio_assetlab import __version__
+from audio_assetlab.build import (
+    BuildOutputExistsError,
+    ExportToolError,
+    build_manifest,
+)
+from audio_assetlab.generate import OutputExistsError, generate_candidates
+from audio_assetlab.manifest import ManifestValidationError, load_manifest
+from audio_assetlab.verify import verify_workspace
+
+
+def _resource_text(name: str) -> str:
+    return files("audio_assetlab.resources").joinpath(name).read_text(encoding="utf-8")
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="audio-lab",
+        description=(
+            "Generate reproducible audio assets from a manifest. "
+            "Use --format for a YAML template or --schema for JSON Schema."
+        ),
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+    )
+    discovery = parser.add_mutually_exclusive_group()
+    discovery.add_argument(
+        "--format",
+        action="store_true",
+        help="print a documented YAML manifest template and exit",
+    )
+    discovery.add_argument(
+        "--schema",
+        action="store_true",
+        help="print the machine-readable manifest JSON Schema and exit",
+    )
+
+    subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
+    validate_parser = subparsers.add_parser(
+        "validate",
+        help="validate a YAML manifest without generating audio",
+    )
+    validate_parser.add_argument("manifest", type=Path, help="path to a YAML manifest")
+    validate_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="emit a machine-readable validation result",
+    )
+    generate_parser = subparsers.add_parser(
+        "generate",
+        help="generate deterministic WAV candidates without post-processing",
+    )
+    generate_parser.add_argument("manifest", type=Path, help="path to a YAML manifest")
+    generate_parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path("library/candidates"),
+        help="candidate root directory (default: library/candidates)",
+    )
+    generate_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="explicitly replace candidate files that already exist",
+    )
+    generate_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="emit a machine-readable generation result",
+    )
+    build_parser = subparsers.add_parser(
+        "build",
+        help="generate, process, export, and write provenance",
+    )
+    build_parser.add_argument("manifest", type=Path, help="path to a YAML manifest")
+    build_parser.add_argument(
+        "--workspace",
+        type=Path,
+        default=Path("."),
+        help="workspace containing library/ and exports/ (default: current directory)",
+    )
+    build_parser.add_argument(
+        "--target",
+        type=Path,
+        help="explicit consumer directory that receives delivery exports",
+    )
+    build_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="explicitly replace matching generated files and exports",
+    )
+    build_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="emit a machine-readable build result",
+    )
+    verify_parser = subparsers.add_parser(
+        "verify",
+        help="verify built audio, exports, hashes, and provenance",
+    )
+    verify_parser.add_argument("manifest", type=Path, help="path to a YAML manifest")
+    verify_parser.add_argument(
+        "--workspace",
+        type=Path,
+        default=Path("."),
+        help="workspace containing library/ and exports/ (default: current directory)",
+    )
+    verify_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="emit a machine-readable verification result",
+    )
+    return parser
+
+
+def _validate_command(path: Path, *, as_json: bool) -> int:
+    try:
+        manifest = load_manifest(path)
+    except ManifestValidationError as error:
+        if as_json:
+            print(
+                json.dumps(
+                    {
+                        "valid": False,
+                        "manifest": str(path),
+                        "errors": [
+                            {"path": issue.path, "message": issue.message}
+                            for issue in error.issues
+                        ],
+                    },
+                    indent=2,
+                )
+            )
+        else:
+            print(f"Invalid manifest: {path}", file=sys.stderr)
+            for issue in error.issues:
+                print(f"  {issue.path}: {issue.message}", file=sys.stderr)
+        return 2
+
+    asset_count = len(manifest["assets"])
+    if as_json:
+        print(
+            json.dumps(
+                {
+                    "valid": True,
+                    "manifest": str(path),
+                    "project": manifest["project"],
+                    "assets": asset_count,
+                },
+                indent=2,
+            )
+        )
+    else:
+        print(f"Valid manifest: {path} ({asset_count} assets)")
+    return 0
+
+
+def _generate_command(
+    path: Path,
+    *,
+    output: Path,
+    force: bool,
+    as_json: bool,
+) -> int:
+    try:
+        manifest = load_manifest(path)
+        candidates = generate_candidates(manifest, output, force=force)
+    except ManifestValidationError as error:
+        if as_json:
+            print(
+                json.dumps(
+                    {
+                        "generated": False,
+                        "manifest": str(path),
+                        "errors": [
+                            {"path": issue.path, "message": issue.message}
+                            for issue in error.issues
+                        ],
+                    },
+                    indent=2,
+                )
+            )
+        else:
+            print(f"Invalid manifest: {path}", file=sys.stderr)
+            for issue in error.issues:
+                print(f"  {issue.path}: {issue.message}", file=sys.stderr)
+        return 2
+    except OutputExistsError as error:
+        if as_json:
+            print(
+                json.dumps(
+                    {
+                        "generated": False,
+                        "manifest": str(path),
+                        "error": str(error),
+                    },
+                    indent=2,
+                )
+            )
+        else:
+            print(f"Generation stopped: {error}", file=sys.stderr)
+        return 3
+
+    if as_json:
+        print(
+            json.dumps(
+                {
+                    "generated": True,
+                    "manifest": str(path),
+                    "project": manifest["project"],
+                    "candidates": [
+                        {
+                            "asset_id": candidate.asset_id,
+                            "seed": candidate.seed,
+                            "path": str(candidate.path),
+                            "sample_rate": candidate.sample_rate,
+                            "channels": candidate.channels,
+                            "duration": candidate.duration,
+                        }
+                        for candidate in candidates
+                    ],
+                },
+                indent=2,
+            )
+        )
+    else:
+        print(f"Generated {len(candidates)} candidates for {manifest['project']}:")
+        for candidate in candidates:
+            print(f"  {candidate.path}")
+    return 0
+
+
+def _build_command(
+    path: Path,
+    *,
+    workspace: Path,
+    target: Path | None,
+    force: bool,
+    as_json: bool,
+) -> int:
+    try:
+        manifest = load_manifest(path)
+        built = build_manifest(
+            manifest,
+            path,
+            workspace,
+            target=target,
+            force=force,
+        )
+    except ManifestValidationError as error:
+        payload = {
+            "built": False,
+            "manifest": str(path),
+            "errors": [
+                {"path": issue.path, "message": issue.message}
+                for issue in error.issues
+            ],
+        }
+        if as_json:
+            print(json.dumps(payload, indent=2))
+        else:
+            print(f"Invalid manifest: {path}", file=sys.stderr)
+            for issue in error.issues:
+                print(f"  {issue.path}: {issue.message}", file=sys.stderr)
+        return 2
+    except (BuildOutputExistsError, ExportToolError, ValueError) as error:
+        if as_json:
+            print(
+                json.dumps(
+                    {
+                        "built": False,
+                        "manifest": str(path),
+                        "error": str(error),
+                    },
+                    indent=2,
+                )
+            )
+        else:
+            print(f"Build stopped: {error}", file=sys.stderr)
+        return 3
+
+    if as_json:
+        print(
+            json.dumps(
+                {
+                    "built": True,
+                    "manifest": str(path),
+                    "project": manifest["project"],
+                    "assets": [
+                        {
+                            "asset_id": item.asset_id,
+                            "seed": item.seed,
+                            "variant": item.variant,
+                            "master": str(item.master_path),
+                            "exports": [str(path) for path in item.export_paths],
+                            "provenance": str(item.provenance_path),
+                        }
+                        for item in built
+                    ],
+                },
+                indent=2,
+            )
+        )
+    else:
+        print(f"Built {len(built)} selected variants for {manifest['project']}:")
+        for item in built:
+            print(f"  {item.master_path}")
+    return 0
+
+
+def _verify_command(path: Path, *, workspace: Path, as_json: bool) -> int:
+    try:
+        manifest = load_manifest(path)
+    except ManifestValidationError as error:
+        issues = [
+            {"path": issue.path, "message": issue.message} for issue in error.issues
+        ]
+    else:
+        issues = [
+            {"path": issue.path, "message": issue.message}
+            for issue in verify_workspace(manifest, workspace)
+        ]
+
+    if as_json:
+        print(
+            json.dumps(
+                {
+                    "valid": not issues,
+                    "manifest": str(path),
+                    "workspace": str(workspace),
+                    "errors": issues,
+                },
+                indent=2,
+            )
+        )
+    elif issues:
+        print(f"Verification failed: {path}", file=sys.stderr)
+        for issue in issues:
+            print(f"  {issue['path']}: {issue['message']}", file=sys.stderr)
+    else:
+        print(f"Verified build: {path} in {workspace}")
+    return 0 if not issues else 4
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the Audio Asset Lab CLI."""
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    if args.format:
+        print(_resource_text("manifest-template.yaml"), end="")
+        return 0
+    if args.schema:
+        schema = json.loads(_resource_text("manifest.schema.json"))
+        print(json.dumps(schema, indent=2))
+        return 0
+    if args.command == "validate":
+        return _validate_command(args.manifest, as_json=args.json)
+    if args.command == "generate":
+        return _generate_command(
+            args.manifest,
+            output=args.output,
+            force=args.force,
+            as_json=args.json,
+        )
+    if args.command == "build":
+        return _build_command(
+            args.manifest,
+            workspace=args.workspace,
+            target=args.target,
+            force=args.force,
+            as_json=args.json,
+        )
+    if args.command == "verify":
+        return _verify_command(
+            args.manifest,
+            workspace=args.workspace,
+            as_json=args.json,
+        )
+
+    parser.print_help()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

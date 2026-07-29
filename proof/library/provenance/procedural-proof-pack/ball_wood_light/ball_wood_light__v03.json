@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "asset_id": "ball_wood_light",
+  "kind": "sfx",
+  "variant": 3,
+  "generator": {
+    "engine": "procedural",
+    "preset": "ball_impact",
+    "audio_assetlab_version": "0.1.0",
+    "model": null,
+    "model_revision": null
+  },
+  "generation": {
+    "prompt": null,
+    "negative_prompt": null,
+    "seed": 144,
+    "requested_duration_seconds": 0.8,
+    "actual_duration_seconds": 0.282375,
+    "generated_at": "2026-07-29T07:47:48.299501+00:00",
+    "parameters": {
+      "material": "wood",
+      "intensity": 0.45
+    }
+  },
+  "postprocess": [
+    {
+      "op": "trim_silence",
+      "threshold_db": -50
+    },
+    {
+      "op": "fade",
+      "in_ms": 2,
+      "out_ms": 30
+    },
+    {
+      "op": "mono"
+    },
+    {
+      "op": "peak_normalize",
+      "peak_db": -1
+    }
+  ],
+  "audio": {
+    "sample_rate": 48000,
+    "channels": 1,
+    "master_encoding": "24-bit PCM WAV"
+  },
+  "source": {
+    "manifest_path": "examples/procedural-pack.yaml",
+    "manifest_sha256": "2dd3ca9d10ebf5e001f9104cbe42b98ad491804d8ced2838fbbdc90fea193ef4",
+    "candidate_path": "proof/library/candidates/procedural-proof-pack/ball_wood_light/ball_wood_light__seed-144.wav",
+    "candidate_sha256": "e601eda5461c988e678d93cba43c3aad307c29a6447e0050df922cb98d797fdd"
+  },
+  "outputs": {
+    "master": {
+      "path": "proof/library/masters/procedural-proof-pack/ball_wood_light/ball_wood_light__v03.wav",
+      "sha256": "95d2f81ce0b289832628d03a52caee01691d671590cfed26880ac5f21ed7260c"
+    },
+    "exports": [
+      {
+        "path": "proof/exports/procedural-proof-pack/ball_wood_light/ball_wood_light__v03.ogg",
+        "sha256": "57564efa733c76d42737b42236bf13a8d2bef19e674d3575663d259902209fa7"
+      }
+    ]
+  },
+  "licenses": {
+    "code": "NOASSERTION",
+    "model": "not applicable",
+    "asset": "NOASSERTION"
+  },
+  "environment": {
+    "python": "3.13.14",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "ffmpeg": "ffmpeg version 8.1.2 Copyright (c) 2000-2026 the FFmpeg developers"
+  }
+}

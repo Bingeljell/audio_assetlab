@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "asset_id": "ui_success",
+  "kind": "sfx",
+  "variant": 1,
+  "generator": {
+    "engine": "procedural",
+    "preset": "success",
+    "audio_assetlab_version": "0.1.0",
+    "model": null,
+    "model_revision": null
+  },
+  "generation": {
+    "prompt": null,
+    "negative_prompt": null,
+    "seed": 410,
+    "requested_duration_seconds": 0.6,
+    "actual_duration_seconds": 0.6,
+    "generated_at": "2026-07-29T07:47:48.428033+00:00",
+    "parameters": {}
+  },
+  "postprocess": [
+    {
+      "op": "fade",
+      "in_ms": 3,
+      "out_ms": 40
+    },
+    {
+      "op": "peak_normalize",
+      "peak_db": -2
+    }
+  ],
+  "audio": {
+    "sample_rate": 48000,
+    "channels": 1,
+    "master_encoding": "24-bit PCM WAV"
+  },
+  "source": {
+    "manifest_path": "examples/procedural-pack.yaml",
+    "manifest_sha256": "2dd3ca9d10ebf5e001f9104cbe42b98ad491804d8ced2838fbbdc90fea193ef4",
+    "candidate_path": "proof/library/candidates/procedural-proof-pack/ui_success/ui_success__seed-410.wav",
+    "candidate_sha256": "335341b932e4f43f74759f4d4edbc08099cf1e179eb1cda76da0765e5196be4c"
+  },
+  "outputs": {
+    "master": {
+      "path": "proof/library/masters/procedural-proof-pack/ui_success/ui_success__v01.wav",
+      "sha256": "a4cdc598049a37c86ab60123f8e284c31c1272a7b1798fd1e180d1c409cb0114"
+    },
+    "exports": [
+      {
+        "path": "proof/exports/procedural-proof-pack/ui_success/ui_success__v01.ogg",
+        "sha256": "dc947b13c0a5e9049755bb25f8ab3bad191978ea02e9a791c574deea55ad631b"
+      }
+    ]
+  },
+  "licenses": {
+    "code": "NOASSERTION",
+    "model": "not applicable",
+    "asset": "NOASSERTION"
+  },
+  "environment": {
+    "python": "3.13.14",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "ffmpeg": "ffmpeg version 8.1.2 Copyright (c) 2000-2026 the FFmpeg developers"
+  }
+}
