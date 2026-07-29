@@ -71,7 +71,11 @@ Weights must live in the shared Hugging Face cache and be symlinked into the
 runtime. They must never be committed or duplicated inside the repository.
 
 The existing local Hugging Face cache does not contain Stable Audio 3 weights.
-It currently contains MusicGen Small and unrelated text models.
+MusicGen is not supported, downloaded, or used as a fallback by Audio Asset
+Lab because its non-commercial weight license is unsuitable for assets that
+may later be used in product advertising. New model integrations must be
+commercially usable for the intended project and must retain their license in
+asset provenance.
 
 ## Licensing
 

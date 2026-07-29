@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+2026-07-29 > Changed > docs/stable-audio-sfx.md > Removed MusicGen from the supported fallback plan and documented the commercial-use license requirement for future model integrations.
+
 ### Added
 
 - `AGENTS.md` — Established repository operating rules, Git workflow, changelog requirements, and Audio Asset Lab safeguards.
