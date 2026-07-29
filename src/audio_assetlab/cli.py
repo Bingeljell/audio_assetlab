@@ -326,7 +326,12 @@ def _build_command(
             for issue in error.issues:
                 print(f"  {issue.path}: {issue.message}", file=sys.stderr)
         return 2
-    except (BuildOutputExistsError, ExportToolError, ValueError) as error:
+    except (
+        BuildOutputExistsError,
+        ExportToolError,
+        StableAudioRuntimeError,
+        ValueError,
+    ) as error:
         if as_json:
             print(
                 json.dumps(

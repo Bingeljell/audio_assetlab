@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 import json
+import math
+import struct
 import tempfile
 import unittest
+import wave
 from pathlib import Path
+from unittest.mock import patch
 
 from audio_assetlab.build import BuildOutputExistsError, build_manifest
 from audio_assetlab.manifest import load_manifest
@@ -42,6 +46,74 @@ class BuildTests(unittest.TestCase):
                     Path("examples/procedural-pack.yaml"),
                     workspace,
                 )
+
+    def test_stable_audio_candidate_is_mastered_and_provenance_is_recorded(
+        self,
+    ) -> None:
+        manifest = load_manifest(Path("examples/stable-audio-sfx.yaml"))
+        manifest["defaults"]["exports"] = ["wav"]
+        manifest["assets"][0]["duration"] = 0.1
+        manifest["assets"][0]["seeds"] = [7101]
+        manifest["assets"][0]["variants_to_keep"] = 1
+
+        def fake_generate(asset, seed, path):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with wave.open(str(path), "wb") as output:
+                output.setnchannels(2)
+                output.setsampwidth(2)
+                output.setframerate(44100)
+                frames = bytearray()
+                for index in range(round(asset["duration"] * 44100)):
+                    sample = round(
+                        math.sin(math.tau * 440 * index / 44100) * 12000
+                    )
+                    frames.extend(struct.pack("<hh", sample, sample))
+                output.writeframes(frames)
+            return {
+                "sample_rate": 44100,
+                "channels": "stereo",
+                "duration": asset["duration"],
+                "source_revision": "source-revision",
+                "weights_revision": "weights-revision",
+                "model_id": "stabilityai/stable-audio-3-small-sfx",
+                "optimized_model_id": "stabilityai/stable-audio-3-optimized",
+                "stdout": "",
+            }
+
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            with patch(
+                "audio_assetlab.generate.generate_stable_audio_candidate",
+                side_effect=fake_generate,
+            ):
+                built = build_manifest(
+                    manifest,
+                    Path("examples/stable-audio-sfx.yaml"),
+                    workspace,
+                )
+
+            item = built[0]
+            with wave.open(str(item.master_path), "rb") as master:
+                self.assertEqual(master.getframerate(), 48000)
+                self.assertEqual(master.getnchannels(), 2)
+                self.assertEqual(master.getsampwidth(), 3)
+            record = json.loads(item.provenance_path.read_text(encoding="utf-8"))
+            self.assertEqual(
+                record["generator"]["model"],
+                "stabilityai/stable-audio-3-small-sfx",
+            )
+            self.assertEqual(
+                record["generator"]["runtime_source_revision"],
+                "source-revision",
+            )
+            self.assertEqual(
+                record["generator"]["model_revision"], "weights-revision"
+            )
+            self.assertEqual(
+                record["licenses"]["model"], "Stability AI Community License"
+            )
+            self.assertEqual(record["licenses"]["text_encoder"], "Gemma Terms of Use")
+            self.assertEqual(verify_workspace(manifest, workspace), [])
 
 
 if __name__ == "__main__":
