@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from audio_assetlab.stable_audio_runtime import (
+    REQUIRED_WEIGHTS,
     STABLE_AUDIO_MUSIC_ENGINE,
     STABLE_AUDIO_SFX_ENGINE,
     SOURCE_REVISION,
@@ -43,6 +44,37 @@ class StableAudioRuntimeTests(unittest.TestCase):
                 "models/mlx/dit_sm-sfx_f16.npz",
                 status.missing_weights,
             )
+
+    def test_symlinked_weights_report_pinned_snapshot_revision(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            runtime = root / "runtime" / "optimized" / "mlx"
+            (runtime / "scripts").mkdir(parents=True)
+            (runtime / "scripts" / "sa3_mlx.py").write_text(
+                "# fake runtime marker\n",
+                encoding="utf-8",
+            )
+            interpreter = runtime / ".venv" / "bin" / "python"
+            interpreter.parent.mkdir(parents=True)
+            interpreter.write_text("", encoding="utf-8")
+            snapshot = root / "cache" / "snapshots" / WEIGHTS_REVISION / "MLX"
+            snapshot.mkdir(parents=True)
+            for relative_path in REQUIRED_WEIGHTS:
+                target = snapshot / Path(relative_path).name
+                target.write_bytes(b"test")
+                link = runtime / relative_path
+                link.parent.mkdir(parents=True, exist_ok=True)
+                link.symlink_to(target)
+
+            with patch(
+                "audio_assetlab.stable_audio_runtime._source_revision",
+                return_value=SOURCE_REVISION,
+            ):
+                status = inspect_runtime(runtime)
+
+            self.assertTrue(status.ready)
+            self.assertEqual(status.weights_revision, WEIGHTS_REVISION)
+            self.assertTrue(status.as_dict()["weights"]["matches"])
 
     def test_adapter_passes_engine_seed_and_offline_environment(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

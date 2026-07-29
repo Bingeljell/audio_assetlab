@@ -84,6 +84,7 @@ class RuntimeStatus:
             and self.source_revision_matches
             and self.environment_present
             and not self.missing_weights
+            and self.weights_revision == WEIGHTS_REVISION
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -102,6 +103,7 @@ class RuntimeStatus:
                 "model_id": OPTIMIZED_MODEL_ID,
                 "revision": self.weights_revision,
                 "expected_revision": WEIGHTS_REVISION,
+                "matches": self.weights_revision == WEIGHTS_REVISION,
                 "missing": list(self.missing_weights),
             },
             "licenses": {
@@ -141,11 +143,13 @@ def _weight_revision(
         path = runtime_path / relative_path
         if not path.exists():
             continue
-        resolved_parts = path.resolve().parts
-        if "snapshots" in resolved_parts:
-            index = resolved_parts.index("snapshots")
-            if index + 1 < len(resolved_parts):
-                revisions.add(resolved_parts[index + 1])
+        candidate_parts = path.readlink().parts if path.is_symlink() else path.parts
+        if "snapshots" not in candidate_parts:
+            candidate_parts = path.resolve().parts
+        if "snapshots" in candidate_parts:
+            index = candidate_parts.index("snapshots")
+            if index + 1 < len(candidate_parts):
+                revisions.add(candidate_parts[index + 1])
     if len(revisions) == 1:
         return revisions.pop()
     return None
