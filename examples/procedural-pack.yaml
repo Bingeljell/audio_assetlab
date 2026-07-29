@@ -6,7 +6,6 @@ defaults:
   channels: mono
   master_format: wav
   exports:
-    - wav
     - ogg
 
 assets:

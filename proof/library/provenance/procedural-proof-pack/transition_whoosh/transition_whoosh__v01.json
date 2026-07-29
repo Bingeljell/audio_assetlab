@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "asset_id": "transition_whoosh",
+  "kind": "sfx",
+  "variant": 1,
+  "generator": {
+    "engine": "procedural",
+    "preset": "whoosh",
+    "audio_assetlab_version": "0.1.0",
+    "model": null,
+    "model_revision": null
+  },
+  "generation": {
+    "prompt": null,
+    "negative_prompt": null,
+    "seed": 510,
+    "requested_duration_seconds": 0.8,
+    "actual_duration_seconds": 0.8,
+    "generated_at": "2026-07-29T07:47:48.479086+00:00",
+    "parameters": {}
+  },
+  "postprocess": [
+    {
+      "op": "fade",
+      "in_ms": 20,
+      "out_ms": 40
+    },
+    {
+      "op": "peak_normalize",
+      "peak_db": -1
+    }
+  ],
+  "audio": {
+    "sample_rate": 48000,
+    "channels": 1,
+    "master_encoding": "24-bit PCM WAV"
+  },
+  "source": {
+    "manifest_path": "examples/procedural-pack.yaml",
+    "manifest_sha256": "2dd3ca9d10ebf5e001f9104cbe42b98ad491804d8ced2838fbbdc90fea193ef4",
+    "candidate_path": "proof/library/candidates/procedural-proof-pack/transition_whoosh/transition_whoosh__seed-510.wav",
+    "candidate_sha256": "e97ba01aec4c9b4c51249d3650853ab283d237182a4ab7c42bf4229b88e572fc"
+  },
+  "outputs": {
+    "master": {
+      "path": "proof/library/masters/procedural-proof-pack/transition_whoosh/transition_whoosh__v01.wav",
+      "sha256": "685ba3e48a150e85751d70e30fc04ec5e8ad8e562912425201c807f7d8ebfa5e"
+    },
+    "exports": [
+      {
+        "path": "proof/exports/procedural-proof-pack/transition_whoosh/transition_whoosh__v01.ogg",
+        "sha256": "c99a3f4401d7d1ae66514c9b4d64689eb056bb97d23714468b500529c815ac42"
+      }
+    ]
+  },
+  "licenses": {
+    "code": "NOASSERTION",
+    "model": "not applicable",
+    "asset": "NOASSERTION"
+  },
+  "environment": {
+    "python": "3.13.14",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "ffmpeg": "ffmpeg version 8.1.2 Copyright (c) 2000-2026 the FFmpeg developers"
+  }
+}

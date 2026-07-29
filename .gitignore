@@ -11,3 +11,6 @@ library/candidates/
 library/masters/
 library/provenance/
 exports/
+
+# The committed proof pack keeps masters, delivery OGGs, and provenance only.
+proof/library/candidates/

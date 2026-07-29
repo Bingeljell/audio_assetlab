@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "asset_id": "game_loop",
+  "kind": "music",
+  "variant": 1,
+  "generator": {
+    "engine": "procedural",
+    "preset": "game_loop",
+    "audio_assetlab_version": "0.1.0",
+    "model": null,
+    "model_revision": null
+  },
+  "generation": {
+    "prompt": null,
+    "negative_prompt": null,
+    "seed": 610,
+    "requested_duration_seconds": 16,
+    "actual_duration_seconds": 15.92,
+    "generated_at": "2026-07-29T07:47:48.863682+00:00",
+    "parameters": {
+      "bpm": 120,
+      "root_note": "C4"
+    }
+  },
+  "postprocess": [
+    {
+      "op": "loop",
+      "crossfade_ms": 80
+    },
+    {
+      "op": "peak_normalize",
+      "peak_db": -1
+    }
+  ],
+  "audio": {
+    "sample_rate": 48000,
+    "channels": 1,
+    "master_encoding": "24-bit PCM WAV"
+  },
+  "source": {
+    "manifest_path": "examples/procedural-pack.yaml",
+    "manifest_sha256": "2dd3ca9d10ebf5e001f9104cbe42b98ad491804d8ced2838fbbdc90fea193ef4",
+    "candidate_path": "proof/library/candidates/procedural-proof-pack/game_loop/game_loop__seed-610.wav",
+    "candidate_sha256": "7577617d2674a6247d0b9e2984637c5ca6a0f6d9199cb2634fef5f9793221a46"
+  },
+  "outputs": {
+    "master": {
+      "path": "proof/library/masters/procedural-proof-pack/game_loop/game_loop__v01.wav",
+      "sha256": "e45b78b81f4d3a12cf7c90fbc3c257bf5ca3c868d6e753f3bbf0022d76666efa"
+    },
+    "exports": [
+      {
+        "path": "proof/exports/procedural-proof-pack/game_loop/game_loop__v01.ogg",
+        "sha256": "216e29d4dfff32427bb2e229973f262fd772d2a824e23f995b09606e570f49a8"
+      }
+    ]
+  },
+  "licenses": {
+    "code": "NOASSERTION",
+    "model": "not applicable",
+    "asset": "NOASSERTION"
+  },
+  "environment": {
+    "python": "3.13.14",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "ffmpeg": "ffmpeg version 8.1.2 Copyright (c) 2000-2026 the FFmpeg developers"
+  }
+}
