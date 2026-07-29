@@ -28,17 +28,19 @@ The CLI is designed to explain itself without requiring an agent to read source
 code:
 
 ```console
-audio-lab --help
-audio-lab --format
-audio-lab --schema
-audio-lab validate examples/procedural-pack.yaml
-audio-lab build examples/procedural-pack.yaml
+uv sync
+uv run audio-lab --help
+uv run audio-lab --format
+uv run audio-lab --schema
+uv run audio-lab validate examples/procedural-pack.yaml
 ```
 
 - `--format` prints a commented manifest template.
 - `--schema` prints the machine-readable JSON Schema.
 - `validate` reports field-level problems before generation begins.
-- `build` runs generation, processing, export, and provenance in one command.
+
+The upcoming `build` command will run generation, processing, export, and
+provenance in one operation.
 
 See [docs/manifest-format.md](docs/manifest-format.md) for the manifest contract
 and [docs/architecture.md](docs/architecture.md) for system boundaries.
@@ -50,8 +52,8 @@ FFmpeg, and dedicated audio-model runners directly. A local text model may later
 be offered as an optional manifest-authoring assistant, but generated audio must
 not depend on it.
 
-## Project status
+## Requirements
 
-The repository foundation is being implemented. Commands shown above describe
-the committed interface and may not be executable until the corresponding
-implementation commit lands.
+- Python 3.11 or newer
+- [uv](https://docs.astral.sh/uv/) for the project-local environment
+- FFmpeg for delivery exports

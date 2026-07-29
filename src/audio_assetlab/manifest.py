@@ -1,0 +1,327 @@
+"""Load and validate Audio Asset Lab manifests."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+IDENTIFIER = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+ROOT_KEYS = {"version", "project", "defaults", "assets"}
+DEFAULT_KEYS = {"sample_rate", "channels", "master_format", "exports"}
+ASSET_KEYS = {
+    "id",
+    "kind",
+    "engine",
+    "preset",
+    "duration",
+    "seeds",
+    "variants_to_keep",
+    "params",
+    "prompt",
+    "negative_prompt",
+    "postprocess",
+}
+PRESETS = {
+    "ball_impact",
+    "beep",
+    "error_buzz",
+    "success",
+    "whoosh",
+    "game_loop",
+}
+POSTPROCESS_KEYS = {
+    "trim_silence": {"op", "threshold_db"},
+    "fade": {"op", "in_ms", "out_ms"},
+    "mono": {"op"},
+    "peak_normalize": {"op", "peak_db"},
+    "loop": {"op", "crossfade_ms"},
+}
+
+
+@dataclass(frozen=True)
+class ValidationIssue:
+    """A manifest problem at a dotted data path."""
+
+    path: str
+    message: str
+
+
+class ManifestValidationError(ValueError):
+    """Raised when a manifest cannot be loaded or validated."""
+
+    def __init__(self, issues: list[ValidationIssue]):
+        self.issues = issues
+        super().__init__("; ".join(f"{issue.path}: {issue.message}" for issue in issues))
+
+
+def _mapping(value: Any) -> bool:
+    return isinstance(value, dict)
+
+
+def _number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _unknown_keys(
+    value: dict[str, Any],
+    allowed: set[str],
+    path: str,
+    issues: list[ValidationIssue],
+) -> None:
+    for key in sorted(set(value) - allowed):
+        issues.append(ValidationIssue(f"{path}.{key}", "unknown field"))
+
+
+def _validate_defaults(value: Any, issues: list[ValidationIssue]) -> None:
+    path = "defaults"
+    if not _mapping(value):
+        issues.append(ValidationIssue(path, "must be an object"))
+        return
+    _unknown_keys(value, DEFAULT_KEYS, path, issues)
+
+    sample_rate = value.get("sample_rate", 48000)
+    if not isinstance(sample_rate, int) or isinstance(sample_rate, bool):
+        issues.append(ValidationIssue(f"{path}.sample_rate", "must be an integer"))
+    elif not 8000 <= sample_rate <= 192000:
+        issues.append(
+            ValidationIssue(f"{path}.sample_rate", "must be between 8000 and 192000")
+        )
+
+    if value.get("channels", "mono") not in {"mono", "stereo"}:
+        issues.append(ValidationIssue(f"{path}.channels", "must be mono or stereo"))
+    if value.get("master_format", "wav") != "wav":
+        issues.append(ValidationIssue(f"{path}.master_format", "must be wav"))
+
+    exports = value.get("exports", ["wav"])
+    if not isinstance(exports, list) or not exports:
+        issues.append(ValidationIssue(f"{path}.exports", "must be a non-empty list"))
+    elif any(item not in {"wav", "ogg", "mp3"} for item in exports):
+        issues.append(
+            ValidationIssue(
+                f"{path}.exports", "items must be chosen from wav, ogg, and mp3"
+            )
+        )
+    elif len(exports) != len(set(exports)):
+        issues.append(ValidationIssue(f"{path}.exports", "items must be unique"))
+
+
+def _validate_postprocess(
+    value: Any,
+    path: str,
+    duration: Any,
+    issues: list[ValidationIssue],
+) -> None:
+    if not isinstance(value, list):
+        issues.append(ValidationIssue(path, "must be a list"))
+        return
+
+    for index, operation in enumerate(value):
+        op_path = f"{path}[{index}]"
+        if not _mapping(operation):
+            issues.append(ValidationIssue(op_path, "must be an object"))
+            continue
+        op = operation.get("op")
+        if op not in POSTPROCESS_KEYS:
+            supported = ", ".join(sorted(POSTPROCESS_KEYS))
+            issues.append(
+                ValidationIssue(f"{op_path}.op", f"must be one of: {supported}")
+            )
+            continue
+        _unknown_keys(operation, POSTPROCESS_KEYS[op], op_path, issues)
+
+        numeric_fields = {
+            "threshold_db": (-120, 0),
+            "in_ms": (0, 60000),
+            "out_ms": (0, 60000),
+            "peak_db": (-60, 0),
+            "crossfade_ms": (0, 60000),
+        }
+        for key, (minimum, maximum) in numeric_fields.items():
+            if key not in operation:
+                continue
+            setting = operation[key]
+            if not _number(setting):
+                issues.append(ValidationIssue(f"{op_path}.{key}", "must be a number"))
+            elif not minimum <= setting <= maximum:
+                issues.append(
+                    ValidationIssue(
+                        f"{op_path}.{key}",
+                        f"must be between {minimum} and {maximum}",
+                    )
+                )
+
+        if op == "loop" and _number(duration):
+            crossfade_ms = operation.get("crossfade_ms", 0)
+            if _number(crossfade_ms) and crossfade_ms >= duration * 1000:
+                issues.append(
+                    ValidationIssue(
+                        f"{op_path}.crossfade_ms",
+                        "must be shorter than the asset duration",
+                    )
+                )
+
+
+def _validate_asset(
+    asset: Any,
+    index: int,
+    seen_ids: set[str],
+    issues: list[ValidationIssue],
+) -> None:
+    path = f"assets[{index}]"
+    if not _mapping(asset):
+        issues.append(ValidationIssue(path, "must be an object"))
+        return
+    _unknown_keys(asset, ASSET_KEYS, path, issues)
+
+    for required in ("id", "kind", "engine", "duration", "seeds"):
+        if required not in asset:
+            issues.append(ValidationIssue(f"{path}.{required}", "is required"))
+
+    asset_id = asset.get("id")
+    if not isinstance(asset_id, str) or not IDENTIFIER.fullmatch(asset_id):
+        issues.append(
+            ValidationIssue(
+                f"{path}.id",
+                "must use lowercase letters, numbers, underscores, or hyphens",
+            )
+        )
+    elif asset_id in seen_ids:
+        issues.append(ValidationIssue(f"{path}.id", "must be unique"))
+    else:
+        seen_ids.add(asset_id)
+
+    if asset.get("kind") not in {"sfx", "music"}:
+        issues.append(ValidationIssue(f"{path}.kind", "must be sfx or music"))
+
+    engine = asset.get("engine")
+    if engine != "procedural":
+        issues.append(
+            ValidationIssue(
+                f"{path}.engine", "must be procedural in manifest version 1"
+            )
+        )
+
+    preset = asset.get("preset")
+    if engine == "procedural" and preset not in PRESETS:
+        issues.append(
+            ValidationIssue(
+                f"{path}.preset",
+                f"must be one of: {', '.join(sorted(PRESETS))}",
+            )
+        )
+
+    duration = asset.get("duration")
+    if not _number(duration):
+        issues.append(ValidationIssue(f"{path}.duration", "must be a number"))
+    elif not 0 < duration <= 600:
+        issues.append(
+            ValidationIssue(f"{path}.duration", "must be greater than 0 and at most 600")
+        )
+
+    seeds = asset.get("seeds")
+    if not isinstance(seeds, list) or not seeds:
+        issues.append(ValidationIssue(f"{path}.seeds", "must be a non-empty list"))
+        seed_count = 0
+    else:
+        seed_count = len(seeds)
+        for seed_index, seed in enumerate(seeds):
+            if not isinstance(seed, int) or isinstance(seed, bool):
+                issues.append(
+                    ValidationIssue(
+                        f"{path}.seeds[{seed_index}]", "must be an integer"
+                    )
+                )
+
+    variants = asset.get("variants_to_keep", 1)
+    if not isinstance(variants, int) or isinstance(variants, bool):
+        issues.append(ValidationIssue(f"{path}.variants_to_keep", "must be an integer"))
+    elif variants < 1:
+        issues.append(
+            ValidationIssue(f"{path}.variants_to_keep", "must be at least 1")
+        )
+    elif seed_count and variants > seed_count:
+        issues.append(
+            ValidationIssue(
+                f"{path}.variants_to_keep",
+                "cannot exceed the number of seeds",
+            )
+        )
+
+    if "params" in asset and not _mapping(asset["params"]):
+        issues.append(ValidationIssue(f"{path}.params", "must be an object"))
+    for prompt_field in ("prompt", "negative_prompt"):
+        if prompt_field in asset and not isinstance(asset[prompt_field], str):
+            issues.append(ValidationIssue(f"{path}.{prompt_field}", "must be a string"))
+    if "postprocess" in asset:
+        _validate_postprocess(
+            asset["postprocess"], f"{path}.postprocess", duration, issues
+        )
+
+
+def validate_manifest(data: Any) -> dict[str, Any]:
+    """Validate parsed manifest data and return it when valid."""
+    issues: list[ValidationIssue] = []
+    if not _mapping(data):
+        raise ManifestValidationError(
+            [ValidationIssue("$", "manifest root must be an object")]
+        )
+
+    _unknown_keys(data, ROOT_KEYS, "$", issues)
+    for required in ("version", "project", "assets"):
+        if required not in data:
+            issues.append(ValidationIssue(required, "is required"))
+
+    if data.get("version") != 1:
+        issues.append(ValidationIssue("version", "must be 1"))
+
+    project = data.get("project")
+    if not isinstance(project, str) or not IDENTIFIER.fullmatch(project):
+        issues.append(
+            ValidationIssue(
+                "project",
+                "must use lowercase letters, numbers, underscores, or hyphens",
+            )
+        )
+
+    if "defaults" in data:
+        _validate_defaults(data["defaults"], issues)
+
+    assets = data.get("assets")
+    if not isinstance(assets, list) or not assets:
+        issues.append(ValidationIssue("assets", "must be a non-empty list"))
+    else:
+        seen_ids: set[str] = set()
+        for index, asset in enumerate(assets):
+            _validate_asset(asset, index, seen_ids, issues)
+
+    if issues:
+        raise ManifestValidationError(issues)
+    return data
+
+
+def load_manifest(path: Path) -> dict[str, Any]:
+    """Load and validate a YAML manifest from disk."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as error:
+        raise ManifestValidationError(
+            [ValidationIssue("$", f"could not read file: {error}")]
+        ) from error
+
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as error:
+        mark = getattr(error, "problem_mark", None)
+        location = (
+            f"line {mark.line + 1}, column {mark.column + 1}" if mark else "YAML"
+        )
+        problem = getattr(error, "problem", None) or str(error)
+        raise ManifestValidationError(
+            [ValidationIssue("$", f"{location}: {problem}")]
+        ) from error
+
+    return validate_manifest(data)

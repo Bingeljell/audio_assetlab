@@ -7,13 +7,14 @@ reproduce it.
 The CLI is the canonical discovery mechanism:
 
 ```console
-audio-lab --format
-audio-lab --schema
-audio-lab validate path/to/manifest.yaml
+uv run audio-lab --format
+uv run audio-lab --schema
+uv run audio-lab validate path/to/manifest.yaml
 ```
 
-`--format` emits a ready-to-edit YAML template. `--schema` emits JSON Schema for
-agents, editors, and other tooling.
+`--format` emits a ready-to-edit YAML template. `--schema` emits JSON Schema
+Draft 2020-12 for agents, editors, and other tooling. `validate --json` returns
+a machine-readable success or error result with dotted field paths.
 
 ## Top-level fields
 

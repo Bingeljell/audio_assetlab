@@ -9,8 +9,10 @@
 - `docs/changelog.md` — Created the required project change history.
 - `README.md`, `docs/architecture.md` — Documented the Audio Asset Lab workflow, component boundaries, model isolation, and optional role of local text-model tools.
 - `docs/manifest-format.md`, `examples/procedural-pack.yaml` — Defined the discoverable manifest contract and added a procedural proof-pack example.
+- `pyproject.toml`, `src/audio_assetlab/` — Added the installable Python package, self-describing CLI, packaged YAML template, JSON Schema, and field-level manifest validation.
 - `scripts/committer` — Added the guarded, file-scoped commit helper to the repository baseline.
 
 ### Changed
 
 - `AGENTS.md`, `docs/changelog.md` — Adopted a grouped, release-ready changelog format based on Keep a Changelog.
+- `.gitignore` — Excluded local Python environments, caches, and generated audio workspaces.

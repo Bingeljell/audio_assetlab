@@ -1,0 +1,31 @@
+# Audio Asset Lab manifest version.
+version: 1
+
+# Stable, filesystem-safe project identifier.
+project: example-project
+
+defaults:
+  sample_rate: 48000
+  channels: mono
+  master_format: wav
+  exports:
+    - wav
+    - ogg
+
+assets:
+  - id: example-beep
+    kind: sfx
+    engine: procedural
+    preset: beep
+    duration: 0.25
+    seeds: [42]
+    variants_to_keep: 1
+    params:
+      frequency_hz: 880
+      waveform: sine
+    postprocess:
+      - op: fade
+        in_ms: 3
+        out_ms: 25
+      - op: peak_normalize
+        peak_db: -3

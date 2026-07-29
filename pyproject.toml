@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "audio-assetlab"
+version = "0.1.0"
+description = "A reproducible local audio asset pipeline for games, videos, and web projects"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "PyYAML>=6.0.2,<7",
+]
+
+[project.scripts]
+audio-lab = "audio_assetlab.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+audio_assetlab = [
+  "resources/*.json",
+  "resources/*.yaml",
+]
