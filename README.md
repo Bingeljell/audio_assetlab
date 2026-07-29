@@ -68,7 +68,9 @@ unless a proof fixture is intentionally added.
 See [docs/manifest-format.md](docs/manifest-format.md) for the manifest contract
 and [docs/architecture.md](docs/architecture.md) for system boundaries. The
 audited prompt-driven SFX integration is specified in
-[docs/stable-audio-sfx.md](docs/stable-audio-sfx.md).
+[docs/stable-audio-sfx.md](docs/stable-audio-sfx.md). Current product use cases,
+engine choices, licensing boundaries, and delivery phases are recorded in
+[docs/product-use-cases.md](docs/product-use-cases.md).
 
 ## Local text-model tools
 
