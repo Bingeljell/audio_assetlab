@@ -48,6 +48,11 @@ for a brief tonal flourish, with `success` as the simpler notification option.
 If the victory screen needs music, generate a longer Small-Music cue with
 enough time to establish a coherent phrase.
 
+For a short reaction derived from that longer cue, generate 10–15 seconds and
+declare a `crop` followed by a `fade` in the project manifest. Audio Asset Lab
+retains the complete candidate while the master and consumer export contain
+only the selected range; provenance records both operations.
+
 ## Licensing boundary
 
 Stable Audio 3 weights are governed by the Stability AI Community License.

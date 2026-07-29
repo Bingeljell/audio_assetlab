@@ -47,6 +47,49 @@ class BuildTests(unittest.TestCase):
                     workspace,
                 )
 
+    def test_crop_shortens_master_and_is_recorded_in_provenance(self) -> None:
+        manifest = {
+            **self.manifest,
+            "project": "test-crop",
+            "defaults": {**self.manifest["defaults"], "exports": ["wav"]},
+            "assets": [
+                {
+                    **self.manifest["assets"][0],
+                    "postprocess": [
+                        {
+                            "op": "crop",
+                            "start_seconds": 0.05,
+                            "duration_seconds": 0.1,
+                        },
+                        {"op": "fade", "in_ms": 2, "out_ms": 20},
+                        {"op": "peak_normalize", "peak_db": -3},
+                    ],
+                }
+            ],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            built = build_manifest(
+                manifest,
+                Path("examples/procedural-pack.yaml"),
+                workspace,
+            )
+            with wave.open(str(built[0].master_path), "rb") as master:
+                self.assertAlmostEqual(
+                    master.getnframes() / master.getframerate(),
+                    0.1,
+                    places=6,
+                )
+            record = json.loads(
+                built[0].provenance_path.read_text(encoding="utf-8")
+            )
+            self.assertEqual(record["postprocess"][0]["op"], "crop")
+            self.assertEqual(
+                record["postprocess"][0]["duration_seconds"],
+                0.1,
+            )
+            self.assertEqual(verify_workspace(manifest, workspace), [])
+
     def test_stable_audio_candidate_is_mastered_and_provenance_is_recorded(
         self,
     ) -> None:

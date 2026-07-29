@@ -48,6 +48,7 @@ PRESETS = {
 }
 POSTPROCESS_KEYS = {
     "trim_silence": {"op", "threshold_db"},
+    "crop": {"op", "start_seconds", "duration_seconds"},
     "fade": {"op", "in_ms", "out_ms"},
     "mono": {"op"},
     "peak_normalize": {"op", "peak_db"},
@@ -158,6 +159,8 @@ def _validate_postprocess(
 
         numeric_fields = {
             "threshold_db": (-120, 0),
+            "start_seconds": (0, 600),
+            "duration_seconds": (0, 600),
             "in_ms": (0, 60000),
             "out_ms": (0, 60000),
             "peak_db": (-60, 0),
@@ -174,6 +177,36 @@ def _validate_postprocess(
                     ValidationIssue(
                         f"{op_path}.{key}",
                         f"must be between {minimum} and {maximum}",
+                    )
+                )
+
+        if op == "crop":
+            for required in ("start_seconds", "duration_seconds"):
+                if required not in operation:
+                    issues.append(
+                        ValidationIssue(f"{op_path}.{required}", "is required")
+                    )
+            start_seconds = operation.get("start_seconds")
+            crop_duration = operation.get("duration_seconds")
+            if _number(crop_duration) and crop_duration <= 0:
+                issues.append(
+                    ValidationIssue(
+                        f"{op_path}.duration_seconds",
+                        "must be greater than 0",
+                    )
+                )
+            if (
+                _number(start_seconds)
+                and _number(crop_duration)
+                and _number(duration)
+                and start_seconds >= 0
+                and crop_duration > 0
+                and start_seconds + crop_duration > duration
+            ):
+                issues.append(
+                    ValidationIssue(
+                        f"{op_path}.duration_seconds",
+                        "crop range must fit inside the generated duration",
                     )
                 )
 

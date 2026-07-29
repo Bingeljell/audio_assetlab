@@ -113,6 +113,25 @@ class ManifestTests(unittest.TestCase):
             {issue.path for issue in context.exception.issues},
         )
 
+    def test_crop_must_fit_inside_generated_duration(self) -> None:
+        invalid = copy.deepcopy(
+            load_manifest(Path("examples/victory-jingle.yaml"))
+        )
+        invalid["assets"][0]["postprocess"].insert(
+            0,
+            {
+                "op": "crop",
+                "start_seconds": 1.0,
+                "duration_seconds": 1.0,
+            },
+        )
+        with self.assertRaises(ManifestValidationError) as context:
+            validate_manifest(invalid)
+        self.assertIn(
+            "assets[0].postprocess[0].duration_seconds",
+            {issue.path for issue in context.exception.issues},
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

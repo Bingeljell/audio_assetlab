@@ -85,6 +85,9 @@ Each item is an object with an `op` field and optional operation settings:
 
 ```yaml
 postprocess:
+  - op: crop
+    start_seconds: 0
+    duration_seconds: 5
   - op: trim_silence
     threshold_db: -50
   - op: fade
@@ -98,7 +101,10 @@ postprocess:
 ```
 
 Supported operations will be validated before generation. An unknown operation
-is an error rather than being silently ignored.
+is an error rather than being silently ignored. `crop` preserves the complete
+generated candidate while limiting the selected master and exports to the
+requested range. Put `crop` before `fade` when the extracted clip needs its own
+fade-in or fade-out.
 
 ## Reproducibility
 

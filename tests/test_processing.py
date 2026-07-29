@@ -27,6 +27,36 @@ class ProcessingTests(unittest.TestCase):
         )
         self.assertEqual(result.frame_count, 4320)
 
+    def test_crop_is_frame_accurate_and_preserves_channels(self) -> None:
+        buffer = AudioBuffer(list(range(20)), 10, 2)
+        result = apply_postprocess(
+            buffer,
+            [
+                {
+                    "op": "crop",
+                    "start_seconds": 0.2,
+                    "duration_seconds": 0.3,
+                }
+            ],
+        )
+        self.assertEqual(result.channels, 2)
+        self.assertEqual(result.frame_count, 3)
+        self.assertEqual(result.samples, [4, 5, 6, 7, 8, 9])
+
+    def test_crop_rejects_range_past_available_audio(self) -> None:
+        buffer = AudioBuffer([0.25] * 10, 10, 1)
+        with self.assertRaisesRegex(ValueError, "exceeds"):
+            apply_postprocess(
+                buffer,
+                [
+                    {
+                        "op": "crop",
+                        "start_seconds": 0.8,
+                        "duration_seconds": 0.3,
+                    }
+                ],
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

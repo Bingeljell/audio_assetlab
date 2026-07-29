@@ -239,6 +239,24 @@
         {
           "type": "object",
           "additionalProperties": false,
+          "required": ["op", "start_seconds", "duration_seconds"],
+          "properties": {
+            "op": {"const": "crop"},
+            "start_seconds": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 600
+            },
+            "duration_seconds": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 600
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
           "required": ["op"],
           "properties": {
             "op": {"const": "trim_silence"},
