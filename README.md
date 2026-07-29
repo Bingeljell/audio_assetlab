@@ -52,8 +52,13 @@ downloading anything:
 
 ```console
 uv run audio-lab engine status stable-audio-3-small-sfx
+uv run audio-lab engine status stable-audio-3-small-music
 scripts/setup-stable-audio-mlx --help
 ```
+
+The setup command can install SFX weights, music weights, or both after explicit
+acknowledgement of the Stability AI Community License and Gemma Terms. Model
+weights remain outside Git.
 
 To copy delivery exports into a consumer repository, supply an explicit target:
 

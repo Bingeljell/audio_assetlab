@@ -12,8 +12,7 @@ from typing import Any
 
 from audio_assetlab import __version__
 from audio_assetlab.stable_audio_runtime import (
-    ENGINE as STABLE_AUDIO_SFX_ENGINE,
-    MODEL_ID as STABLE_AUDIO_MODEL_ID,
+    ENGINE_CONFIGS as STABLE_AUDIO_ENGINES,
     OPTIMIZED_MODEL_ID,
     STABILITY_LICENSE,
     TEXT_ENCODER_LICENSE,
@@ -70,12 +69,21 @@ def write_provenance(
 ) -> None:
     """Write one JSON provenance record."""
     engine_metadata = engine_metadata or {}
-    is_stable_audio = asset["engine"] == STABLE_AUDIO_SFX_ENGINE
+    is_stable_audio = asset["engine"] in STABLE_AUDIO_ENGINES
+    stable_audio_model = (
+        STABLE_AUDIO_ENGINES[asset["engine"]].model_id
+        if is_stable_audio
+        else None
+    )
     generator = {
         "engine": asset["engine"],
         "preset": asset.get("preset"),
         "audio_assetlab_version": __version__,
-        "model": STABLE_AUDIO_MODEL_ID if is_stable_audio else None,
+        "model": (
+            engine_metadata.get("model_id", stable_audio_model)
+            if is_stable_audio
+            else None
+        ),
         "optimized_model": OPTIMIZED_MODEL_ID if is_stable_audio else None,
         "model_revision": (
             engine_metadata.get("weights_revision") if is_stable_audio else None

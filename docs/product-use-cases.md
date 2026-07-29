@@ -103,3 +103,29 @@ mastering, export, verification, and provenance workflow.
 4. Add an explicit external-audio import engine.
 5. Evaluate higher-quality local or hosted music engines only when a real asset
    demonstrates that Small-Music is insufficient.
+
+## Runtime setup
+
+Readiness checks do not load models or download files:
+
+```console
+uv run audio-lab engine status stable-audio-3-small-sfx
+uv run audio-lab engine status stable-audio-3-small-music
+```
+
+After reviewing the upstream terms, the isolated runtime can be installed for
+one engine or both:
+
+```console
+scripts/setup-stable-audio-mlx --download-sfx \
+  --accept-stability-license --accept-gemma-terms
+
+scripts/setup-stable-audio-mlx --download-music \
+  --accept-stability-license --accept-gemma-terms
+
+scripts/setup-stable-audio-mlx --download-all \
+  --accept-stability-license --accept-gemma-terms
+```
+
+These are explicit setup actions. Normal validation, generation, and build
+commands never download missing model weights.
