@@ -33,11 +33,13 @@ uv run audio-lab --help
 uv run audio-lab --format
 uv run audio-lab --schema
 uv run audio-lab validate examples/procedural-pack.yaml
+uv run audio-lab generate examples/procedural-pack.yaml
 ```
 
 - `--format` prints a commented manifest template.
 - `--schema` prints the machine-readable JSON Schema.
 - `validate` reports field-level problems before generation begins.
+- `generate` creates deterministic seed-addressed 24-bit WAV candidates.
 
 The upcoming `build` command will run generation, processing, export, and
 provenance in one operation.

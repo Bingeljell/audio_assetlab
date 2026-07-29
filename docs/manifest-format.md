@@ -53,6 +53,17 @@ a machine-readable success or error result with dotted field paths.
 Initial procedural presets are `ball_impact`, `beep`, `error_buzz`,
 `success`, `whoosh`, and `game_loop`.
 
+### Procedural preset parameters
+
+| Preset | Optional parameters |
+| --- | --- |
+| `ball_impact` | `material`: `wood`, `metal`, `glass`, or `rubber`; `intensity`: `0`–`1` |
+| `beep` | `frequency_hz`: `20`–`20000`; `waveform`: `sine`, `square`, or `triangle` |
+| `error_buzz` | `frequency_hz`: `20`–`20000` |
+| `success` | `frequency_hz`: `20`–`20000` |
+| `whoosh` | `brightness`: `0`–`1` |
+| `game_loop` | `bpm`: `40`–`240`; `root_note`: note and octave such as `C4` or `F#3` |
+
 ## Post-processing
 
 Each item is an object with an `op` field and optional operation settings:
@@ -86,3 +97,6 @@ procedural generation must produce the same samples.
 Build output defaults to the local `library/` and `exports/` directories.
 A target consumer repository may be supplied explicitly at export time. The CLI
 must never infer or modify a target repository without a requested target path.
+
+Candidate generation refuses to overwrite an existing path by default. Passing
+`generate --force` is an explicit request to replace matching candidate files.

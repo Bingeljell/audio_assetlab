@@ -40,6 +40,14 @@ POSTPROCESS_KEYS = {
     "peak_normalize": {"op", "peak_db"},
     "loop": {"op", "crossfade_ms"},
 }
+PARAM_KEYS = {
+    "ball_impact": {"material", "intensity"},
+    "beep": {"frequency_hz", "waveform"},
+    "error_buzz": {"frequency_hz"},
+    "success": {"frequency_hz"},
+    "whoosh": {"brightness"},
+    "game_loop": {"bpm", "root_note"},
+}
 
 
 @dataclass(frozen=True)
@@ -251,8 +259,14 @@ def _validate_asset(
             )
         )
 
-    if "params" in asset and not _mapping(asset["params"]):
-        issues.append(ValidationIssue(f"{path}.params", "must be an object"))
+    if "params" in asset:
+        params = asset["params"]
+        params_path = f"{path}.params"
+        if not _mapping(params):
+            issues.append(ValidationIssue(params_path, "must be an object"))
+        elif preset in PARAM_KEYS:
+            _unknown_keys(params, PARAM_KEYS[preset], params_path, issues)
+            _validate_params(preset, params, params_path, issues)
     for prompt_field in ("prompt", "negative_prompt"):
         if prompt_field in asset and not isinstance(asset[prompt_field], str):
             issues.append(ValidationIssue(f"{path}.{prompt_field}", "must be a string"))
@@ -260,6 +274,64 @@ def _validate_asset(
         _validate_postprocess(
             asset["postprocess"], f"{path}.postprocess", duration, issues
         )
+
+
+def _bounded_param(
+    params: dict[str, Any],
+    key: str,
+    minimum: float,
+    maximum: float,
+    path: str,
+    issues: list[ValidationIssue],
+) -> None:
+    if key not in params:
+        return
+    value = params[key]
+    if not _number(value):
+        issues.append(ValidationIssue(f"{path}.{key}", "must be a number"))
+    elif not minimum <= value <= maximum:
+        issues.append(
+            ValidationIssue(
+                f"{path}.{key}", f"must be between {minimum} and {maximum}"
+            )
+        )
+
+
+def _validate_params(
+    preset: str,
+    params: dict[str, Any],
+    path: str,
+    issues: list[ValidationIssue],
+) -> None:
+    if preset == "ball_impact":
+        if params.get("material", "wood") not in {"wood", "metal", "glass", "rubber"}:
+            issues.append(
+                ValidationIssue(
+                    f"{path}.material", "must be wood, metal, glass, or rubber"
+                )
+            )
+        _bounded_param(params, "intensity", 0, 1, path, issues)
+    elif preset == "beep":
+        if params.get("waveform", "sine") not in {"sine", "square", "triangle"}:
+            issues.append(
+                ValidationIssue(
+                    f"{path}.waveform", "must be sine, square, or triangle"
+                )
+            )
+        _bounded_param(params, "frequency_hz", 20, 20000, path, issues)
+    elif preset in {"error_buzz", "success"}:
+        _bounded_param(params, "frequency_hz", 20, 20000, path, issues)
+    elif preset == "whoosh":
+        _bounded_param(params, "brightness", 0, 1, path, issues)
+    elif preset == "game_loop":
+        _bounded_param(params, "bpm", 40, 240, path, issues)
+        root_note = params.get("root_note", "C4")
+        if not isinstance(root_note, str) or not re.fullmatch(r"[A-G](?:#)?[0-8]", root_note):
+            issues.append(
+                ValidationIssue(
+                    f"{path}.root_note", "must be a note such as C4 or F#3"
+                )
+            )
 
 
 def validate_manifest(data: Any) -> dict[str, Any]:
