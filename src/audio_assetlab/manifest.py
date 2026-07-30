@@ -12,13 +12,21 @@ import yaml
 IDENTIFIER = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 STABLE_AUDIO_SFX_ENGINE = "stable-audio-3-small-sfx"
 STABLE_AUDIO_MUSIC_ENGINE = "stable-audio-3-small-music"
+STABLE_AUDIO_MEDIUM_ENGINE = "stable-audio-3-medium"
 STABLE_AUDIO_ENGINES = {
     STABLE_AUDIO_SFX_ENGINE,
     STABLE_AUDIO_MUSIC_ENGINE,
+    STABLE_AUDIO_MEDIUM_ENGINE,
 }
 STABLE_AUDIO_KINDS = {
     STABLE_AUDIO_SFX_ENGINE: "sfx",
     STABLE_AUDIO_MUSIC_ENGINE: "music",
+    STABLE_AUDIO_MEDIUM_ENGINE: "music",
+}
+STABLE_AUDIO_MAX_DURATIONS = {
+    STABLE_AUDIO_SFX_ENGINE: 120,
+    STABLE_AUDIO_MUSIC_ENGINE: 120,
+    STABLE_AUDIO_MEDIUM_ENGINE: 380,
 }
 ENGINES = {"procedural", *STABLE_AUDIO_ENGINES}
 ROOT_KEYS = {"version", "project", "defaults", "assets"}
@@ -299,13 +307,15 @@ def _validate_asset(
     duration = asset.get("duration")
     if not _number(duration):
         issues.append(ValidationIssue(f"{path}.duration", "must be a number"))
-    elif engine in STABLE_AUDIO_ENGINES and not 0 < duration <= 120:
-        issues.append(
-            ValidationIssue(
-                f"{path}.duration",
-                f"must be greater than 0 and at most 120 for {engine}",
+    elif engine in STABLE_AUDIO_ENGINES:
+        maximum = STABLE_AUDIO_MAX_DURATIONS[engine]
+        if not 0 < duration <= maximum:
+            issues.append(
+                ValidationIssue(
+                    f"{path}.duration",
+                    f"must be greater than 0 and at most {maximum} for {engine}",
+                )
             )
-        )
     elif engine not in STABLE_AUDIO_ENGINES and not 0 < duration <= 600:
         issues.append(
             ValidationIssue(f"{path}.duration", "must be greater than 0 and at most 600")

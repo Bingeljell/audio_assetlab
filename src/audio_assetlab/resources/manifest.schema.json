@@ -72,7 +72,8 @@
           "enum": [
             "procedural",
             "stable-audio-3-small-sfx",
-            "stable-audio-3-small-music"
+            "stable-audio-3-small-music",
+            "stable-audio-3-medium"
           ]
         },
         "preset": {
@@ -200,6 +201,54 @@
                 "type": "number",
                 "exclusiveMinimum": 0,
                 "maximum": 120
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "steps": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 16,
+                    "default": 8
+                  },
+                  "cfg": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 1
+                  },
+                  "apg": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "engine": {"const": "stable-audio-3-medium"}
+            },
+            "required": ["engine"]
+          },
+          "then": {
+            "required": ["prompt"],
+            "properties": {
+              "kind": {"const": "music"},
+              "preset": false,
+              "duration": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 380
               },
               "prompt": {
                 "type": "string",

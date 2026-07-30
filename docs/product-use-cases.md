@@ -24,7 +24,8 @@ not be introduced as a silent fallback.
 | --- | --- | --- |
 | Clean tonal UI and victory notifications | `procedural` | Deterministic `beep`, `success`, or `victory_jingle` cue |
 | Prompt-driven non-tonal SFX and video sound design | `stable-audio-3-small-sfx` | Impacts, crashes, whooshes, textures, ambience |
-| Game background music and video music beds | `stable-audio-3-small-music` | Up to 120 seconds, stereo |
+| Lightweight game background music and video beds | `stable-audio-3-small-music` | Up to 120 seconds, stereo |
+| Higher-quality music and celebratory reactions | `stable-audio-3-medium` | Improved musical structure and phrasing, up to 380 seconds |
 | Audio made in a browser or obtained elsewhere | Future `import` engine | Normalized, mastered, licensed asset |
 
 Stable Audio 3 Small-SFX and Small-Music use the same T5Gemma text encoder and
@@ -37,16 +38,21 @@ weights but only one copy of the shared components:
 | Shared SAME-S decoder | 218 MB |
 | Small-SFX diffusion transformer | 919 MB |
 | Small-Music diffusion transformer | 919 MB |
-| Combined text-to-audio installation | 2.6 GB |
+| Small engines combined | 2.6 GB |
+| Medium diffusion transformer | 2.9 GB |
+| Medium SAME-L decoder | 1.7 GB |
+| All text-to-audio engines combined | Approximately 7.3 GB |
 
 MusicGen is intentionally unsupported because its non-commercial weight
 license is unsuitable for assets that may later promote paid products.
 
 Short generated victory stings are not reliable with either Small-SFX or
-Small-Music. For the ball-sort game, use the procedural `victory_jingle` preset
-for a brief tonal flourish, with `success` as the simpler notification option.
-If the victory screen needs music, generate a longer Small-Music cue with
-enough time to establish a coherent phrase.
+Small-Music. For a deterministic sub-two-second flourish, use the procedural
+`victory_jingle` preset, with `success` as the simpler notification option.
+Stable Audio 3 Medium produced useful celebratory reactions at 5, 10, and 15
+seconds in the controlled test recorded in `docs/stable-audio-medium.md`.
+Medium is therefore the preferred model-backed engine for this use case, while
+remaining subject to prompt and seed variation.
 
 For a short reaction derived from that longer cue, generate 10–15 seconds and
 declare a `crop` followed by a `fade` in the project manifest. Audio Asset Lab
@@ -75,6 +81,7 @@ Sources:
 - <https://stability.ai/license>
 - <https://huggingface.co/stabilityai/stable-audio-3-small-sfx>
 - <https://huggingface.co/stabilityai/stable-audio-3-small-music>
+- <https://huggingface.co/stabilityai/stable-audio-3-medium>
 - <https://ai.google.dev/gemma/terms>
 
 This is an engineering policy, not legal advice.
@@ -107,13 +114,11 @@ mastering, export, verification, and provenance workflow.
 
 ## Delivery sequence
 
-1. Complete and manually validate the Small-SFX runtime.
-2. Add Small-Music as a separate manifest engine that shares the isolated
-   Stable Audio runtime.
-3. Add real ball-sort and product-video example manifests.
-4. Add an explicit external-audio import engine.
-5. Evaluate higher-quality local or hosted music engines only when a real asset
-   demonstrates that Small-Music is insufficient.
+1. Maintain the validated Small-SFX, Small-Music, and Medium routes.
+2. Add real ball-sort and product-video project manifests as needs arise.
+3. Add an explicit external-audio import engine.
+4. Evaluate other local or hosted engines only when a real asset demonstrates
+   that the current engines are insufficient.
 
 ## Runtime setup
 
@@ -122,16 +127,20 @@ Readiness checks do not load models or download files:
 ```console
 uv run audio-lab engine status stable-audio-3-small-sfx
 uv run audio-lab engine status stable-audio-3-small-music
+uv run audio-lab engine status stable-audio-3-medium
 ```
 
 After reviewing the upstream terms, the isolated runtime can be installed for
-one engine or both:
+one engine or all engines:
 
 ```console
 scripts/setup-stable-audio-mlx --download-sfx \
   --accept-stability-license --accept-gemma-terms
 
 scripts/setup-stable-audio-mlx --download-music \
+  --accept-stability-license --accept-gemma-terms
+
+scripts/setup-stable-audio-mlx --download-medium \
   --accept-stability-license --accept-gemma-terms
 
 scripts/setup-stable-audio-mlx --download-all \

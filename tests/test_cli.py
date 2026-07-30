@@ -40,6 +40,18 @@ class CliTests(unittest.TestCase):
             crop_operations,
             [{"op": "crop", "start_seconds": 0, "duration_seconds": 5}],
         )
+        self.assertIn(
+            "stable-audio-3-medium",
+            {asset["engine"] for asset in manifest["assets"]},
+        )
+
+    def test_engine_status_help_lists_medium(self) -> None:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            with self.assertRaises(SystemExit) as context:
+                main(["engine", "status", "--help"])
+        self.assertEqual(context.exception.code, 0)
+        self.assertIn("stable-audio-3-medium", output.getvalue())
 
     def test_schema_is_valid_json_schema(self) -> None:
         result, output = self.capture("--schema")

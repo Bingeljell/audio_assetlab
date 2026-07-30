@@ -8,7 +8,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from audio_assetlab.stable_audio_runtime import (
+    ENGINE_CONFIGS,
+    MEDIUM_WEIGHTS_REVISION,
     REQUIRED_WEIGHTS,
+    STABLE_AUDIO_MEDIUM_ENGINE,
     STABLE_AUDIO_MUSIC_ENGINE,
     STABLE_AUDIO_SFX_ENGINE,
     SOURCE_REVISION,
@@ -124,6 +127,8 @@ class StableAudioRuntimeTests(unittest.TestCase):
                 environment_present=True,
                 missing_weights=(),
                 weights_revision=WEIGHTS_REVISION,
+                expected_weights_revision=WEIGHTS_REVISION,
+                text_encoder_weights_revision=WEIGHTS_REVISION,
             )
             output = Path(directory) / "candidate.wav"
             asset = {
@@ -156,6 +161,140 @@ class StableAudioRuntimeTests(unittest.TestCase):
             self.assertEqual(
                 metadata["model_id"],
                 "stabilityai/stable-audio-3-small-music",
+            )
+
+    def test_medium_status_uses_same_l_and_its_pinned_revision(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            runtime = root / "runtime" / "optimized" / "mlx"
+            (runtime / "scripts").mkdir(parents=True)
+            (runtime / "scripts" / "sa3_mlx.py").write_text(
+                "# fake runtime marker\n",
+                encoding="utf-8",
+            )
+            interpreter = runtime / ".venv" / "bin" / "python"
+            interpreter.parent.mkdir(parents=True)
+            interpreter.write_text("", encoding="utf-8")
+
+            config = ENGINE_CONFIGS[STABLE_AUDIO_MEDIUM_ENGINE]
+            model_snapshot = (
+                root / "cache" / "snapshots" / MEDIUM_WEIGHTS_REVISION / "MLX"
+            )
+            model_snapshot.mkdir(parents=True)
+            for relative_path in config.model_weights:
+                target = model_snapshot / Path(relative_path).name
+                target.write_bytes(b"model")
+                link = runtime / relative_path
+                link.parent.mkdir(parents=True, exist_ok=True)
+                link.symlink_to(target)
+
+            text_snapshot = (
+                root / "cache" / "snapshots" / WEIGHTS_REVISION / "MLX"
+            )
+            text_snapshot.mkdir(parents=True)
+            text_target = text_snapshot / "t5gemma_f16.npz"
+            text_target.write_bytes(b"text")
+            text_link = runtime / "models/mlx/t5gemma_f16.npz"
+            text_link.symlink_to(text_target)
+
+            with patch(
+                "audio_assetlab.stable_audio_runtime._source_revision",
+                return_value=SOURCE_REVISION,
+            ):
+                status = inspect_runtime(
+                    runtime,
+                    engine=STABLE_AUDIO_MEDIUM_ENGINE,
+                )
+
+            self.assertTrue(status.ready)
+            self.assertEqual(status.weights_revision, MEDIUM_WEIGHTS_REVISION)
+            self.assertEqual(
+                status.text_encoder_weights_revision,
+                WEIGHTS_REVISION,
+            )
+            self.assertIn(
+                "models/mlx/same_l_decoder_f32.npz",
+                config.required_weights,
+            )
+            self.assertNotIn(
+                "models/mlx/same_s_decoder_f32.npz",
+                config.required_weights,
+            )
+
+    def test_medium_adapter_selects_medium_and_same_l(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = Path(directory) / "mlx"
+            interpreter = runtime / ".venv" / "bin" / "python"
+            script = runtime / "scripts" / "sa3_mlx.py"
+            interpreter.parent.mkdir(parents=True)
+            script.parent.mkdir(parents=True)
+            script.write_text("# fake runtime marker\n", encoding="utf-8")
+            interpreter.write_text(
+                textwrap.dedent(
+                    """\
+                    #!/usr/bin/env python3
+                    import json
+                    import sys
+                    import wave
+                    from pathlib import Path
+
+                    arguments = sys.argv[2:]
+                    output = Path(arguments[arguments.index("--out") + 1])
+                    output.parent.mkdir(parents=True, exist_ok=True)
+                    with wave.open(str(output), "wb") as target:
+                        target.setnchannels(2)
+                        target.setsampwidth(2)
+                        target.setframerate(44100)
+                        target.writeframes(b"\\x00\\x00\\x00\\x00" * 4410)
+                    (output.parent / "medium-invocation.json").write_text(
+                        json.dumps(arguments),
+                        encoding="utf-8",
+                    )
+                    """
+                ),
+                encoding="utf-8",
+            )
+            interpreter.chmod(0o755)
+            status = RuntimeStatus(
+                engine=STABLE_AUDIO_MEDIUM_ENGINE,
+                path=runtime,
+                source_present=True,
+                source_revision=SOURCE_REVISION,
+                source_revision_matches=True,
+                environment_present=True,
+                missing_weights=(),
+                weights_revision=MEDIUM_WEIGHTS_REVISION,
+                expected_weights_revision=MEDIUM_WEIGHTS_REVISION,
+                text_encoder_weights_revision=WEIGHTS_REVISION,
+            )
+            output = Path(directory) / "medium.wav"
+            asset = {
+                "engine": STABLE_AUDIO_MEDIUM_ENGINE,
+                "prompt": "celebratory game victory reaction",
+                "duration": 0.1,
+                "params": {"steps": 8, "cfg": 1.0, "apg": 1.0},
+            }
+
+            with patch(
+                "audio_assetlab.stable_audio_runtime.require_runtime",
+                return_value=status,
+            ):
+                metadata = generate_candidate(asset, 95017, output)
+
+            arguments = json.loads(
+                (output.parent / "medium-invocation.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+            self.assertEqual(arguments[arguments.index("--dit") + 1], "medium")
+            self.assertEqual(arguments[arguments.index("--decoder") + 1], "same-l")
+            self.assertEqual(
+                metadata["model_id"],
+                "stabilityai/stable-audio-3-medium",
+            )
+            self.assertEqual(
+                metadata["weights_revision"],
+                MEDIUM_WEIGHTS_REVISION,
             )
 
 

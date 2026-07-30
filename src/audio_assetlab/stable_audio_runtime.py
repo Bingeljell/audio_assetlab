@@ -1,4 +1,4 @@
-"""Isolated Stable Audio 3 Small-SFX and Small-Music MLX runtime adapter."""
+"""Isolated Stable Audio 3 MLX runtime adapter."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from audio_assetlab.manifest import (
+    STABLE_AUDIO_MEDIUM_ENGINE,
     STABLE_AUDIO_MUSIC_ENGINE,
     STABLE_AUDIO_SFX_ENGINE,
 )
@@ -17,16 +18,16 @@ from audio_assetlab.manifest import (
 ENGINE = STABLE_AUDIO_SFX_ENGINE
 MODEL_ID = "stabilityai/stable-audio-3-small-sfx"
 MUSIC_MODEL_ID = "stabilityai/stable-audio-3-small-music"
+MEDIUM_MODEL_ID = "stabilityai/stable-audio-3-medium"
 OPTIMIZED_MODEL_ID = "stabilityai/stable-audio-3-optimized"
 SOURCE_URL = "https://github.com/Stability-AI/stable-audio-3.git"
 SOURCE_REVISION = "124e8a799f57a1f665495ecb72e547d0a62867f1"
 WEIGHTS_REVISION = "08c64b96b1e59942aade69759f60fb88c58c90c4"
+MEDIUM_WEIGHTS_REVISION = "06debc30bee4d94aa6a93e5f100d73245c02e5b0"
+TEXT_ENCODER_WEIGHTS_REVISION = WEIGHTS_REVISION
 STABILITY_LICENSE = "Stability AI Community License"
 TEXT_ENCODER_LICENSE = "Gemma Terms of Use"
-SHARED_WEIGHTS = (
-    "models/mlx/t5gemma_f16.npz",
-    "models/mlx/same_s_decoder_f32.npz",
-)
+TEXT_ENCODER_WEIGHTS = ("models/mlx/t5gemma_f16.npz",)
 
 
 @dataclass(frozen=True)
@@ -36,11 +37,22 @@ class EngineConfig:
     engine: str
     model_id: str
     dit: str
+    decoder: str
     diffusion_weight: str
+    decoder_weight: str
+    weights_revision: str
 
     @property
     def required_weights(self) -> tuple[str, ...]:
-        return (*SHARED_WEIGHTS, self.diffusion_weight)
+        return (
+            *TEXT_ENCODER_WEIGHTS,
+            self.decoder_weight,
+            self.diffusion_weight,
+        )
+
+    @property
+    def model_weights(self) -> tuple[str, ...]:
+        return (self.decoder_weight, self.diffusion_weight)
 
 
 ENGINE_CONFIGS = {
@@ -48,13 +60,28 @@ ENGINE_CONFIGS = {
         engine=STABLE_AUDIO_SFX_ENGINE,
         model_id=MODEL_ID,
         dit="sm-sfx",
+        decoder="same-s",
         diffusion_weight="models/mlx/dit_sm-sfx_f16.npz",
+        decoder_weight="models/mlx/same_s_decoder_f32.npz",
+        weights_revision=WEIGHTS_REVISION,
     ),
     STABLE_AUDIO_MUSIC_ENGINE: EngineConfig(
         engine=STABLE_AUDIO_MUSIC_ENGINE,
         model_id=MUSIC_MODEL_ID,
         dit="sm-music",
+        decoder="same-s",
         diffusion_weight="models/mlx/dit_sm-music_f16.npz",
+        decoder_weight="models/mlx/same_s_decoder_f32.npz",
+        weights_revision=WEIGHTS_REVISION,
+    ),
+    STABLE_AUDIO_MEDIUM_ENGINE: EngineConfig(
+        engine=STABLE_AUDIO_MEDIUM_ENGINE,
+        model_id=MEDIUM_MODEL_ID,
+        dit="medium",
+        decoder="same-l",
+        diffusion_weight="models/mlx/dit_medium_f16.npz",
+        decoder_weight="models/mlx/same_l_decoder_f32.npz",
+        weights_revision=MEDIUM_WEIGHTS_REVISION,
     ),
 }
 REQUIRED_WEIGHTS = ENGINE_CONFIGS[STABLE_AUDIO_SFX_ENGINE].required_weights
@@ -76,6 +103,8 @@ class RuntimeStatus:
     environment_present: bool
     missing_weights: tuple[str, ...]
     weights_revision: str | None
+    expected_weights_revision: str
+    text_encoder_weights_revision: str | None
 
     @property
     def ready(self) -> bool:
@@ -84,7 +113,9 @@ class RuntimeStatus:
             and self.source_revision_matches
             and self.environment_present
             and not self.missing_weights
-            and self.weights_revision == WEIGHTS_REVISION
+            and self.weights_revision == self.expected_weights_revision
+            and self.text_encoder_weights_revision
+            == TEXT_ENCODER_WEIGHTS_REVISION
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -102,8 +133,13 @@ class RuntimeStatus:
             "weights": {
                 "model_id": OPTIMIZED_MODEL_ID,
                 "revision": self.weights_revision,
-                "expected_revision": WEIGHTS_REVISION,
-                "matches": self.weights_revision == WEIGHTS_REVISION,
+                "expected_revision": self.expected_weights_revision,
+                "matches": self.weights_revision
+                == self.expected_weights_revision,
+                "text_encoder_revision": self.text_encoder_weights_revision,
+                "expected_text_encoder_revision": TEXT_ENCODER_WEIGHTS_REVISION,
+                "text_encoder_matches": self.text_encoder_weights_revision
+                == TEXT_ENCODER_WEIGHTS_REVISION,
                 "missing": list(self.missing_weights),
             },
             "licenses": {
@@ -180,7 +216,12 @@ def inspect_runtime(
         source_revision_matches=revision == SOURCE_REVISION,
         environment_present=(path / ".venv" / "bin" / "python").is_file(),
         missing_weights=missing,
-        weights_revision=_weight_revision(path, config.required_weights),
+        weights_revision=_weight_revision(path, config.model_weights),
+        expected_weights_revision=config.weights_revision,
+        text_encoder_weights_revision=_weight_revision(
+            path,
+            TEXT_ENCODER_WEIGHTS,
+        ),
     )
 
 
@@ -205,6 +246,24 @@ def require_runtime(
         problems.append("isolated Python environment is missing")
     if status.missing_weights:
         problems.append(f"{len(status.missing_weights)} required weight files are missing")
+    if (
+        status.weights_revision
+        and status.weights_revision != status.expected_weights_revision
+    ):
+        problems.append(
+            f"model weights revision is {status.weights_revision}; "
+            f"expected {status.expected_weights_revision}"
+        )
+    if (
+        status.text_encoder_weights_revision
+        and status.text_encoder_weights_revision
+        != TEXT_ENCODER_WEIGHTS_REVISION
+    ):
+        problems.append(
+            "text encoder weights revision is "
+            f"{status.text_encoder_weights_revision}; "
+            f"expected {TEXT_ENCODER_WEIGHTS_REVISION}"
+        )
     detail = "; ".join(problems)
     raise StableAudioRuntimeError(
         f"{engine} runtime is not ready at {status.path}: {detail}. "
@@ -235,7 +294,7 @@ def generate_candidate(
         "--dit",
         config.dit,
         "--decoder",
-        "same-s",
+        config.decoder,
         "--prompt",
         asset["prompt"],
         "--seconds",
@@ -289,6 +348,7 @@ def generate_candidate(
         "duration": duration,
         "source_revision": status.source_revision,
         "weights_revision": status.weights_revision,
+        "text_encoder_weights_revision": status.text_encoder_weights_revision,
         "model_id": config.model_id,
         "optimized_model_id": OPTIMIZED_MODEL_ID,
         "stdout": result.stdout,
