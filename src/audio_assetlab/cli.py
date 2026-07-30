@@ -17,6 +17,11 @@ from audio_assetlab.build import (
 )
 from audio_assetlab.generate import OutputExistsError, generate_candidates
 from audio_assetlab.manifest import ManifestValidationError, load_manifest
+from audio_assetlab.stable_audio_runtime import (
+    ENGINE as STABLE_AUDIO_SFX_ENGINE,
+    StableAudioRuntimeError,
+    inspect_runtime,
+)
 from audio_assetlab.verify import verify_workspace
 
 
@@ -123,6 +128,26 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="emit a machine-readable verification result",
     )
+    engine_parser = subparsers.add_parser(
+        "engine",
+        help="inspect optional generator runtimes without loading models",
+    )
+    engine_subparsers = engine_parser.add_subparsers(
+        dest="engine_command", metavar="ENGINE_COMMAND"
+    )
+    engine_status_parser = engine_subparsers.add_parser(
+        "status",
+        help="report installation status for an optional engine",
+    )
+    engine_status_parser.add_argument(
+        "engine",
+        choices=[STABLE_AUDIO_SFX_ENGINE],
+    )
+    engine_status_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="emit a machine-readable runtime status",
+    )
     return parser
 
 
@@ -198,7 +223,7 @@ def _generate_command(
             for issue in error.issues:
                 print(f"  {issue.path}: {issue.message}", file=sys.stderr)
         return 2
-    except OutputExistsError as error:
+    except (OutputExistsError, StableAudioRuntimeError) as error:
         if as_json:
             print(
                 json.dumps(
@@ -243,6 +268,31 @@ def _generate_command(
     return 0
 
 
+def _engine_status_command(*, as_json: bool) -> int:
+    status = inspect_runtime()
+    payload = status.as_dict()
+    if as_json:
+        print(json.dumps(payload, indent=2))
+    else:
+        label = "ready" if status.ready else "not ready"
+        print(f"{STABLE_AUDIO_SFX_ENGINE}: {label}")
+        print(f"  runtime: {status.path}")
+        print(
+            f"  source: {'present' if status.source_present else 'missing'} "
+            f"({status.source_revision or 'no revision'})"
+        )
+        print(
+            f"  environment: "
+            f"{'present' if status.environment_present else 'missing'}"
+        )
+        print(f"  missing weights: {len(status.missing_weights)}")
+        for weight in status.missing_weights:
+            print(f"    {weight}")
+        if not status.ready:
+            print("  setup: scripts/setup-stable-audio-mlx --help")
+    return 0 if status.ready else 5
+
+
 def _build_command(
     path: Path,
     *,
@@ -276,7 +326,12 @@ def _build_command(
             for issue in error.issues:
                 print(f"  {issue.path}: {issue.message}", file=sys.stderr)
         return 2
-    except (BuildOutputExistsError, ExportToolError, ValueError) as error:
+    except (
+        BuildOutputExistsError,
+        ExportToolError,
+        StableAudioRuntimeError,
+        ValueError,
+    ) as error:
         if as_json:
             print(
                 json.dumps(
@@ -390,6 +445,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             workspace=args.workspace,
             as_json=args.json,
         )
+    if args.command == "engine" and args.engine_command == "status":
+        return _engine_status_command(as_json=args.json)
 
     parser.print_help()
     return 0

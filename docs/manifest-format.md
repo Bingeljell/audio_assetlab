@@ -40,8 +40,8 @@ a machine-readable success or error result with dotted field paths.
 | --- | --- | --- |
 | `id` | Yes | Unique filesystem-safe asset identifier. |
 | `kind` | Yes | `sfx` or `music`. |
-| `engine` | Yes | Generator adapter. Initially `procedural`. |
-| `preset` | For procedural | Procedural synthesis recipe. |
+| `engine` | Yes | `procedural` or `stable-audio-3-small-sfx`. |
+| `preset` | For procedural | Procedural synthesis recipe. Not used by prompt-driven engines. |
 | `duration` | Yes | Requested duration in seconds, greater than zero. |
 | `seeds` | Yes | One or more integer seeds used for reproducible candidates. |
 | `variants_to_keep` | No | Candidate count retained as masters; defaults to `1`. |
@@ -53,6 +53,11 @@ a machine-readable success or error result with dotted field paths.
 
 Initial procedural presets are `ball_impact`, `beep`, `error_buzz`,
 `success`, `whoosh`, and `game_loop`.
+
+Stable Audio 3 Small-SFX requires a non-empty `prompt`, supports durations up
+to 120 seconds, and accepts `steps` (`1`–`16`), `cfg` (`0`–`10`), and `apg`
+(`0`–`1`) in `params`. The separate MLX runtime must be installed before
+generation; manifest validation does not download or load the model.
 
 ### Procedural preset parameters
 

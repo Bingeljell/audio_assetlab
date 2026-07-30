@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+from array import array
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from audio_assetlab.audio import read_pcm_wav, write_pcm24_wav
+from audio_assetlab.audio import read_pcm_wav, write_interleaved_pcm24_wav
 from audio_assetlab.generate import generate_candidates
 from audio_assetlab.processing import AudioBuffer, apply_postprocess
 from audio_assetlab.provenance import write_provenance
@@ -122,6 +123,55 @@ def _export_master(
         raise ExportToolError(f"FFmpeg export failed for {export_path}: {detail}") from error
 
 
+def _read_candidate_for_mastering(
+    candidate_path: Path,
+    *,
+    candidate_sample_rate: int,
+    candidate_channels: str,
+    target_sample_rate: int,
+    target_channels: str,
+    ffmpeg: str,
+) -> tuple[list[float], int, int]:
+    target_channel_count = 1 if target_channels == "mono" else 2
+    if (
+        candidate_sample_rate == target_sample_rate
+        and candidate_channels == target_channels
+    ):
+        return read_pcm_wav(candidate_path)
+
+    try:
+        result = subprocess.run(
+            [
+                ffmpeg,
+                "-v",
+                "error",
+                "-nostdin",
+                "-i",
+                str(candidate_path),
+                "-f",
+                "f32le",
+                "-codec:a",
+                "pcm_f32le",
+                "-ar",
+                str(target_sample_rate),
+                "-ac",
+                str(target_channel_count),
+                "-",
+            ],
+            check=True,
+            capture_output=True,
+        )
+    except subprocess.CalledProcessError as error:
+        detail = error.stderr.decode(errors="replace").strip() or str(error)
+        raise ExportToolError(
+            f"FFmpeg mastering conversion failed for {candidate_path}: {detail}"
+        ) from error
+
+    samples = array("f")
+    samples.frombytes(result.stdout)
+    return list(samples), target_sample_rate, target_channel_count
+
+
 def _paths_for_build(
     manifest: dict[str, Any],
     workspace: Path,
@@ -184,6 +234,8 @@ def build_manifest(
 
     defaults = manifest.get("defaults", {})
     export_formats = defaults.get("exports", ["wav"])
+    target_sample_rate = int(defaults.get("sample_rate", 48000))
+    target_channels = str(defaults.get("channels", "mono"))
     project = manifest["project"]
     ffmpeg = find_ffmpeg()
     encoders = _available_encoders(ffmpeg)
@@ -202,7 +254,14 @@ def build_manifest(
         selected_seeds = asset["seeds"][: asset.get("variants_to_keep", 1)]
         for variant, seed in enumerate(selected_seeds, start=1):
             candidate = candidates_by_key[(asset["id"], seed)]
-            samples, sample_rate, channels = read_pcm_wav(candidate.path)
+            samples, sample_rate, channels = _read_candidate_for_mastering(
+                candidate.path,
+                candidate_sample_rate=candidate.sample_rate,
+                candidate_channels=candidate.channels,
+                target_sample_rate=target_sample_rate,
+                target_channels=target_channels,
+                ffmpeg=ffmpeg,
+            )
             processed = apply_postprocess(
                 AudioBuffer(samples, sample_rate, channels),
                 asset.get("postprocess", []),
@@ -216,11 +275,11 @@ def build_manifest(
                 / asset["id"]
                 / f"{stem}.wav"
             )
-            write_pcm24_wav(
+            write_interleaved_pcm24_wav(
                 master_path,
                 processed.samples,
                 processed.sample_rate,
-                "mono" if processed.channels == 1 else "stereo",
+                processed.channels,
             )
 
             export_paths = []
@@ -262,6 +321,7 @@ def build_manifest(
                 channels=processed.channels,
                 actual_duration=processed.duration,
                 ffmpeg=ffmpeg,
+                engine_metadata=candidate.engine_metadata,
             )
             built.append(
                 BuiltAsset(

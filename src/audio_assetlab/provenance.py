@@ -11,6 +11,13 @@ from pathlib import Path
 from typing import Any
 
 from audio_assetlab import __version__
+from audio_assetlab.stable_audio_runtime import (
+    ENGINE as STABLE_AUDIO_SFX_ENGINE,
+    MODEL_ID as STABLE_AUDIO_MODEL_ID,
+    OPTIMIZED_MODEL_ID,
+    STABILITY_LICENSE,
+    TEXT_ENCODER_LICENSE,
+)
 
 
 def sha256_file(path: Path) -> str:
@@ -59,20 +66,36 @@ def write_provenance(
     channels: int,
     actual_duration: float,
     ffmpeg: str,
+    engine_metadata: dict[str, Any] | None = None,
 ) -> None:
     """Write one JSON provenance record."""
+    engine_metadata = engine_metadata or {}
+    is_stable_audio = asset["engine"] == STABLE_AUDIO_SFX_ENGINE
+    generator = {
+        "engine": asset["engine"],
+        "preset": asset.get("preset"),
+        "audio_assetlab_version": __version__,
+        "model": STABLE_AUDIO_MODEL_ID if is_stable_audio else None,
+        "optimized_model": OPTIMIZED_MODEL_ID if is_stable_audio else None,
+        "model_revision": (
+            engine_metadata.get("weights_revision") if is_stable_audio else None
+        ),
+        "runtime_source_revision": (
+            engine_metadata.get("source_revision") if is_stable_audio else None
+        ),
+    }
+    licenses = {
+        "code": "NOASSERTION",
+        "model": STABILITY_LICENSE if is_stable_audio else "not applicable",
+        "text_encoder": TEXT_ENCODER_LICENSE if is_stable_audio else "not applicable",
+        "asset": asset.get("license", "NOASSERTION"),
+    }
     record = {
         "schema_version": 1,
         "asset_id": asset["id"],
         "kind": asset["kind"],
         "variant": variant,
-        "generator": {
-            "engine": asset["engine"],
-            "preset": asset["preset"],
-            "audio_assetlab_version": __version__,
-            "model": None,
-            "model_revision": None,
-        },
+        "generator": generator,
         "generation": {
             "prompt": asset.get("prompt"),
             "negative_prompt": asset.get("negative_prompt"),
@@ -107,11 +130,7 @@ def write_provenance(
                 for export_path in export_paths
             ],
         },
-        "licenses": {
-            "code": "NOASSERTION",
-            "model": "not applicable",
-            "asset": asset.get("license", "NOASSERTION"),
-        },
+        "licenses": licenses,
         "environment": {
             "python": platform.python_version(),
             "platform": platform.platform(),

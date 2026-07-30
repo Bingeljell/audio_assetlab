@@ -1,0 +1,106 @@
+from __future__ import annotations
+
+import json
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from audio_assetlab.stable_audio_runtime import (
+    SOURCE_REVISION,
+    WEIGHTS_REVISION,
+    RuntimeStatus,
+    generate_candidate,
+    inspect_runtime,
+)
+
+
+class StableAudioRuntimeTests(unittest.TestCase):
+    def test_missing_runtime_is_reported_without_mutation(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = Path(directory) / "missing"
+            status = inspect_runtime(runtime)
+            self.assertFalse(status.ready)
+            self.assertFalse(status.source_present)
+            self.assertEqual(len(status.missing_weights), 3)
+            self.assertFalse(runtime.exists())
+
+    def test_adapter_passes_explicit_seed_and_offline_environment(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = Path(directory) / "mlx"
+            interpreter = runtime / ".venv" / "bin" / "python"
+            script = runtime / "scripts" / "sa3_mlx.py"
+            interpreter.parent.mkdir(parents=True)
+            script.parent.mkdir(parents=True)
+            script.write_text("# fake runtime marker\n", encoding="utf-8")
+            interpreter.write_text(
+                textwrap.dedent(
+                    """\
+                    #!/usr/bin/env python3
+                    import json
+                    import os
+                    import sys
+                    import wave
+                    from pathlib import Path
+
+                    arguments = sys.argv[2:]
+                    output = Path(arguments[arguments.index("--out") + 1])
+                    seconds = float(arguments[arguments.index("--seconds") + 1])
+                    output.parent.mkdir(parents=True, exist_ok=True)
+                    with wave.open(str(output), "wb") as target:
+                        target.setnchannels(2)
+                        target.setsampwidth(2)
+                        target.setframerate(44100)
+                        target.writeframes(b"\\x00\\x00\\x00\\x00" * round(seconds * 44100))
+                    (output.parent / "invocation.json").write_text(
+                        json.dumps({
+                            "arguments": arguments,
+                            "offline": os.environ.get("HF_HUB_OFFLINE"),
+                        }),
+                        encoding="utf-8",
+                    )
+                    """
+                ),
+                encoding="utf-8",
+            )
+            interpreter.chmod(0o755)
+            status = RuntimeStatus(
+                path=runtime,
+                source_present=True,
+                source_revision=SOURCE_REVISION,
+                source_revision_matches=True,
+                environment_present=True,
+                missing_weights=(),
+                weights_revision=WEIGHTS_REVISION,
+            )
+            output = Path(directory) / "candidate.wav"
+            asset = {
+                "prompt": "short glass crash",
+                "negative_prompt": "music",
+                "duration": 0.1,
+                "params": {"steps": 8, "cfg": 3.0, "apg": 1.0},
+            }
+
+            with patch(
+                "audio_assetlab.stable_audio_runtime.require_runtime",
+                return_value=status,
+            ):
+                metadata = generate_candidate(asset, 4321, output)
+
+            invocation = json.loads(
+                (output.parent / "invocation.json").read_text(encoding="utf-8")
+            )
+            arguments = invocation["arguments"]
+            self.assertEqual(arguments[arguments.index("--seed") + 1], "4321")
+            self.assertEqual(
+                arguments[arguments.index("--prompt") + 1], "short glass crash"
+            )
+            self.assertEqual(invocation["offline"], "1")
+            self.assertEqual(metadata["sample_rate"], 44100)
+            self.assertEqual(metadata["channels"], "stereo")
+            self.assertEqual(metadata["weights_revision"], WEIGHTS_REVISION)
+
+
+if __name__ == "__main__":
+    unittest.main()

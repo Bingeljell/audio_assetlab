@@ -47,6 +47,14 @@ uv run audio-lab verify examples/procedural-pack.yaml
 - `verify` checks output existence, readability, duration, sample rate,
   clipping, hashes, and provenance consistency.
 
+Optional engine readiness can be inspected without loading a model or
+downloading anything:
+
+```console
+uv run audio-lab engine status stable-audio-3-small-sfx
+scripts/setup-stable-audio-mlx --help
+```
+
 To copy delivery exports into a consumer repository, supply an explicit target:
 
 ```console
@@ -58,7 +66,9 @@ Generated candidates, masters, provenance, and exports are ignored by Git
 unless a proof fixture is intentionally added.
 
 See [docs/manifest-format.md](docs/manifest-format.md) for the manifest contract
-and [docs/architecture.md](docs/architecture.md) for system boundaries.
+and [docs/architecture.md](docs/architecture.md) for system boundaries. The
+audited prompt-driven SFX integration is specified in
+[docs/stable-audio-sfx.md](docs/stable-audio-sfx.md).
 
 ## Local text-model tools
 

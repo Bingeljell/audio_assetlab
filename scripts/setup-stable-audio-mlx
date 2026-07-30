@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+repository_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+runtime_checkout="$repository_root/.runtimes/stable-audio-3"
+runtime_mlx="$runtime_checkout/optimized/mlx"
+source_url="https://github.com/Stability-AI/stable-audio-3.git"
+source_revision="124e8a799f57a1f665495ecb72e547d0a62867f1"
+
+fetch_source=false
+install_dependencies=false
+download_weights=false
+accept_stability_license=false
+accept_gemma_terms=false
+
+usage() {
+  printf '%s\n' \
+    'Usage: scripts/setup-stable-audio-mlx [actions] [license acknowledgements]' \
+    '' \
+    'Actions:' \
+    '  --fetch-source       Clone the pinned official source only' \
+    '  --install-deps       Create the isolated MLX environment (also fetches source)' \
+    '  --download-weights   Download ~1.7 GB of pinned text-to-audio weights' \
+    '' \
+    'Required with --download-weights:' \
+    '  --accept-stability-license' \
+    '  --accept-gemma-terms'
+}
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --fetch-source) fetch_source=true ;;
+    --install-deps) install_dependencies=true; fetch_source=true ;;
+    --download-weights)
+      download_weights=true
+      install_dependencies=true
+      fetch_source=true
+      ;;
+    --accept-stability-license) accept_stability_license=true ;;
+    --accept-gemma-terms) accept_gemma_terms=true ;;
+    -h|--help) usage; exit 0 ;;
+    *) printf 'Unknown argument: %s\n' "$1" >&2; usage >&2; exit 2 ;;
+  esac
+  shift
+done
+
+if [ "$fetch_source" = false ]; then
+  usage
+  exit 2
+fi
+
+if [ "$download_weights" = true ]; then
+  if [ "$accept_stability_license" = false ] || [ "$accept_gemma_terms" = false ]; then
+    printf '%s\n' \
+      'Weight download requires both explicit license acknowledgements.' \
+      'Review docs/stable-audio-sfx.md, then pass:' \
+      '  --accept-stability-license --accept-gemma-terms' >&2
+    exit 2
+  fi
+fi
+
+if [ -e "$runtime_checkout" ]; then
+  if ! git -C "$runtime_checkout" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    printf 'Refusing to replace non-Git runtime path: %s\n' "$runtime_checkout" >&2
+    exit 1
+  fi
+  current_revision=$(git -C "$runtime_checkout" rev-parse HEAD)
+  if [ "$current_revision" != "$source_revision" ]; then
+    printf 'Runtime revision mismatch at %s\n' "$runtime_checkout" >&2
+    printf 'Expected: %s\nActual:   %s\n' "$source_revision" "$current_revision" >&2
+    exit 1
+  fi
+else
+  mkdir -p "$(dirname "$runtime_checkout")"
+  git clone --filter=blob:none --no-checkout "$source_url" "$runtime_checkout"
+  git -C "$runtime_checkout" checkout --detach "$source_revision"
+fi
+
+if [ "$install_dependencies" = true ]; then
+  if [ -x "$runtime_mlx/.venv/bin/python" ]; then
+    existing_python=$("$runtime_mlx/.venv/bin/python" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+    if [ "$existing_python" != "3.11" ]; then
+      printf 'Refusing to replace existing runtime environment using Python %s: %s\n' \
+        "$existing_python" "$runtime_mlx/.venv" >&2
+      exit 1
+    fi
+  fi
+  "$runtime_mlx/install.sh" --python 3.11
+fi
+
+if [ "$download_weights" = true ]; then
+  "$runtime_mlx/.venv/bin/python" \
+    "$repository_root/scripts/fetch_stable_audio_weights.py" \
+    --runtime "$runtime_mlx"
+fi
+
+printf 'Stable Audio source ready at %s\n' "$runtime_mlx"
+if [ "$download_weights" = false ]; then
+  printf 'No model weights were downloaded.\n'
+fi

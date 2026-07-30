@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+2026-07-29 > Changed > docs/stable-audio-sfx.md > Removed MusicGen from the supported fallback plan and documented the commercial-use license requirement for future model integrations.
+
 ### Added
 
 - `AGENTS.md` — Established repository operating rules, Git workflow, changelog requirements, and Audio Asset Lab safeguards.
@@ -14,6 +16,10 @@
 - `src/audio_assetlab/build.py`, `src/audio_assetlab/processing.py`, `src/audio_assetlab/provenance.py` — Added guarded end-to-end builds with ordered processing, lossless masters, WAV/OGG/MP3 exports, target copying, hashes, and provenance.
 - `src/audio_assetlab/verify.py`, `tests/` — Added build verification and automated coverage for CLI discovery, manifests, procedural determinism, processing, exports, clipping, hashes, and provenance.
 - `proof/` — Added the reproducible procedural proof pack with 24-bit WAV masters, OGG delivery files, and per-variant provenance.
+- `docs/stable-audio-sfx.md`, `docs/architecture.md` — Documented the audited Stable Audio 3 Small-SFX MLX integration, isolated runtime boundary, model footprint, license gates, and initial manifest contract.
+- `src/audio_assetlab/manifest.py`, `src/audio_assetlab/resources/manifest.schema.json`, `examples/stable-audio-sfx.yaml` — Added validated manifest and JSON Schema support for prompt-driven Small-SFX requests without loading or downloading a model.
+- `src/audio_assetlab/stable_audio_runtime.py`, `scripts/setup-stable-audio-mlx`, `scripts/fetch_stable_audio_weights.py` — Added a pinned, offline-at-generation MLX subprocess adapter with non-mutating status checks and explicit license-gated setup tooling.
+- `src/audio_assetlab/build.py`, `src/audio_assetlab/provenance.py` — Integrated 44.1 kHz stereo model candidates into requested mastering formats and recorded model, runtime, weight revision, and dual-license provenance.
 - `scripts/committer` — Added the guarded, file-scoped commit helper to the repository baseline.
 
 ### Changed
@@ -21,4 +27,9 @@
 - `AGENTS.md`, `docs/changelog.md` — Adopted a grouped, release-ready changelog format based on Keep a Changelog.
 - `.gitignore` — Excluded local Python environments, caches, and generated audio workspaces.
 - `.gitignore`, `examples/procedural-pack.yaml` — Kept regenerable proof candidates out of Git and avoided duplicate WAV delivery files alongside committed lossless masters.
+- `.gitignore` — Excluded isolated third-party model runtimes and their environments from Git.
 - `.python-version` — Pinned the project environment to Python 3.13 for reproducible local execution.
+
+### Fixed
+
+- `src/audio_assetlab/audio.py`, `src/audio_assetlab/build.py` — Preserved the correct duration and channel count when mastering already-interleaved stereo model output.

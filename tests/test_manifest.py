@@ -42,6 +42,36 @@ class ManifestTests(unittest.TestCase):
             {issue.path for issue in context.exception.issues},
         )
 
+    def test_stable_audio_sfx_example_is_valid(self) -> None:
+        manifest = load_manifest(Path("examples/stable-audio-sfx.yaml"))
+        self.assertEqual(
+            manifest["assets"][0]["engine"], "stable-audio-3-small-sfx"
+        )
+
+    def test_stable_audio_sfx_requires_prompt(self) -> None:
+        invalid = copy.deepcopy(
+            load_manifest(Path("examples/stable-audio-sfx.yaml"))
+        )
+        del invalid["assets"][0]["prompt"]
+        with self.assertRaises(ManifestValidationError) as context:
+            validate_manifest(invalid)
+        self.assertIn(
+            "assets[0].prompt",
+            {issue.path for issue in context.exception.issues},
+        )
+
+    def test_stable_audio_sfx_parameters_are_bounded(self) -> None:
+        invalid = copy.deepcopy(
+            load_manifest(Path("examples/stable-audio-sfx.yaml"))
+        )
+        invalid["assets"][0]["params"]["steps"] = 17
+        invalid["assets"][0]["params"]["cfg"] = 11
+        with self.assertRaises(ManifestValidationError) as context:
+            validate_manifest(invalid)
+        paths = {issue.path for issue in context.exception.issues}
+        self.assertIn("assets[0].params.steps", paths)
+        self.assertIn("assets[0].params.cfg", paths)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -10,6 +10,8 @@ from typing import Any
 import yaml
 
 IDENTIFIER = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+STABLE_AUDIO_SFX_ENGINE = "stable-audio-3-small-sfx"
+ENGINES = {"procedural", STABLE_AUDIO_SFX_ENGINE}
 ROOT_KEYS = {"version", "project", "defaults", "assets"}
 DEFAULT_KEYS = {"sample_rate", "channels", "master_format", "exports"}
 ASSET_KEYS = {
@@ -49,6 +51,7 @@ PARAM_KEYS = {
     "whoosh": {"brightness"},
     "game_loop": {"bpm", "root_note"},
 }
+STABLE_AUDIO_PARAM_KEYS = {"steps", "cfg", "apg"}
 
 
 @dataclass(frozen=True)
@@ -207,10 +210,11 @@ def _validate_asset(
         issues.append(ValidationIssue(f"{path}.kind", "must be sfx or music"))
 
     engine = asset.get("engine")
-    if engine != "procedural":
+    if engine not in ENGINES:
         issues.append(
             ValidationIssue(
-                f"{path}.engine", "must be procedural in manifest version 1"
+                f"{path}.engine",
+                f"must be one of: {', '.join(sorted(ENGINES))}",
             )
         )
 
@@ -222,11 +226,42 @@ def _validate_asset(
                 f"must be one of: {', '.join(sorted(PRESETS))}",
             )
         )
+    elif engine == STABLE_AUDIO_SFX_ENGINE and "preset" in asset:
+        issues.append(
+            ValidationIssue(
+                f"{path}.preset",
+                f"is not supported by {STABLE_AUDIO_SFX_ENGINE}; use prompt instead",
+            )
+        )
+
+    if engine == STABLE_AUDIO_SFX_ENGINE:
+        if asset.get("kind") != "sfx":
+            issues.append(
+                ValidationIssue(
+                    f"{path}.kind",
+                    f"must be sfx for {STABLE_AUDIO_SFX_ENGINE}",
+                )
+            )
+        prompt = asset.get("prompt")
+        if not isinstance(prompt, str) or not prompt.strip():
+            issues.append(
+                ValidationIssue(
+                    f"{path}.prompt",
+                    f"is required for {STABLE_AUDIO_SFX_ENGINE}",
+                )
+            )
 
     duration = asset.get("duration")
     if not _number(duration):
         issues.append(ValidationIssue(f"{path}.duration", "must be a number"))
-    elif not 0 < duration <= 600:
+    elif engine == STABLE_AUDIO_SFX_ENGINE and not 0 < duration <= 120:
+        issues.append(
+            ValidationIssue(
+                f"{path}.duration",
+                f"must be greater than 0 and at most 120 for {STABLE_AUDIO_SFX_ENGINE}",
+            )
+        )
+    elif engine != STABLE_AUDIO_SFX_ENGINE and not 0 < duration <= 600:
         issues.append(
             ValidationIssue(f"{path}.duration", "must be greater than 0 and at most 600")
         )
@@ -265,9 +300,12 @@ def _validate_asset(
         params_path = f"{path}.params"
         if not _mapping(params):
             issues.append(ValidationIssue(params_path, "must be an object"))
-        elif preset in PARAM_KEYS:
+        elif engine == "procedural" and preset in PARAM_KEYS:
             _unknown_keys(params, PARAM_KEYS[preset], params_path, issues)
-            _validate_params(preset, params, params_path, issues)
+            _validate_procedural_params(preset, params, params_path, issues)
+        elif engine == STABLE_AUDIO_SFX_ENGINE:
+            _unknown_keys(params, STABLE_AUDIO_PARAM_KEYS, params_path, issues)
+            _validate_stable_audio_params(params, params_path, issues)
     for prompt_field in ("prompt", "negative_prompt"):
         if prompt_field in asset and not isinstance(asset[prompt_field], str):
             issues.append(ValidationIssue(f"{path}.{prompt_field}", "must be a string"))
@@ -304,7 +342,7 @@ def _bounded_param(
         )
 
 
-def _validate_params(
+def _validate_procedural_params(
     preset: str,
     params: dict[str, Any],
     path: str,
@@ -339,6 +377,23 @@ def _validate_params(
                     f"{path}.root_note", "must be a note such as C4 or F#3"
                 )
             )
+
+
+def _validate_stable_audio_params(
+    params: dict[str, Any],
+    path: str,
+    issues: list[ValidationIssue],
+) -> None:
+    if "steps" in params:
+        steps = params["steps"]
+        if not isinstance(steps, int) or isinstance(steps, bool):
+            issues.append(ValidationIssue(f"{path}.steps", "must be an integer"))
+        elif not 1 <= steps <= 16:
+            issues.append(
+                ValidationIssue(f"{path}.steps", "must be between 1 and 16")
+            )
+    _bounded_param(params, "cfg", 0, 10, path, issues)
+    _bounded_param(params, "apg", 0, 1, path, issues)
 
 
 def validate_manifest(data: Any) -> dict[str, Any]:

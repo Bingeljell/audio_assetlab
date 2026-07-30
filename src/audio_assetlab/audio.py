@@ -51,6 +51,35 @@ def write_pcm24_wav(
         output.writeframes(encoded)
 
 
+def write_interleaved_pcm24_wav(
+    path: Path,
+    samples: list[float],
+    sample_rate: int,
+    channels: int,
+) -> None:
+    """Write already-interleaved normalized samples as 24-bit PCM WAV."""
+    if channels not in {1, 2}:
+        raise ValueError(f"unsupported channel count: {channels}")
+    if len(samples) % channels:
+        raise ValueError("interleaved sample count is not divisible by channels")
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    encoded = bytearray()
+    for sample in samples:
+        value = round(clamp(sample) * PCM_24_MAX)
+        if value < 0:
+            value += 1 << 24
+        encoded.extend(
+            (value & 0xFF, (value >> 8) & 0xFF, (value >> 16) & 0xFF)
+        )
+
+    with wave.open(str(path), "wb") as output:
+        output.setnchannels(channels)
+        output.setsampwidth(3)
+        output.setframerate(sample_rate)
+        output.writeframes(encoded)
+
+
 def read_pcm_wav(path: Path) -> tuple[list[float], int, int]:
     """Read 16-, 24-, or 32-bit integer PCM WAV into interleaved floats."""
     with wave.open(str(path), "rb") as source:
