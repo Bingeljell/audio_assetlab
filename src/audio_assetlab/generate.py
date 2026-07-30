@@ -9,7 +9,7 @@ from typing import Any
 from audio_assetlab.audio import write_pcm24_wav
 from audio_assetlab.generators.procedural import synthesize
 from audio_assetlab.stable_audio_runtime import (
-    ENGINE as STABLE_AUDIO_SFX_ENGINE,
+    ENGINE_CONFIGS as STABLE_AUDIO_ENGINES,
     generate_candidate as generate_stable_audio_candidate,
 )
 
@@ -68,7 +68,7 @@ def generate_candidates(
                 candidate_channels = channels
                 candidate_duration = len(samples) / sample_rate
                 engine_metadata: dict[str, Any] = {}
-            elif asset["engine"] == STABLE_AUDIO_SFX_ENGINE:
+            elif asset["engine"] in STABLE_AUDIO_ENGINES:
                 engine_metadata = generate_stable_audio_candidate(asset, seed, path)
                 candidate_sample_rate = int(engine_metadata["sample_rate"])
                 candidate_channels = str(engine_metadata["channels"])

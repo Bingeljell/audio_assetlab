@@ -2,10 +2,13 @@
 
 ## Unreleased
 
-2026-07-29 > Changed > docs/stable-audio-sfx.md > Removed MusicGen from the supported fallback plan and documented the commercial-use license requirement for future model integrations.
-
 ### Added
 
+- `src/audio_assetlab/processing.py`, `src/audio_assetlab/manifest.py`, `src/audio_assetlab/resources/manifest.schema.json`, `tests/test_processing.py`, `tests/test_manifest.py`, `tests/test_build.py`, `docs/manifest-format.md`, `docs/product-use-cases.md` — Added frame-accurate manifest-driven cropping so a coherent longer generation can produce a reproducible short mastered reaction with subsequent fades.
+- `src/audio_assetlab/generators/procedural.py`, `src/audio_assetlab/manifest.py`, `src/audio_assetlab/resources/manifest.schema.json`, `src/audio_assetlab/resources/manifest-template.yaml`, `examples/victory-jingle.yaml`, `tests/test_manifest.py`, `tests/test_procedural.py`, `docs/manifest-format.md`, `docs/product-use-cases.md`, `docs/stable-audio-sfx.md` — Added a deterministic configurable victory-jingle preset with bell, marimba, and arcade timbres for clean short tonal cues.
+- `src/audio_assetlab/generate.py`, `src/audio_assetlab/provenance.py`, `tests/test_build.py`, `README.md`, `docs/architecture.md`, `docs/product-use-cases.md` — Integrated Small-Music candidates into mastering and export, recorded the exact music model and licenses in provenance, and documented setup and architecture.
+- `src/audio_assetlab/manifest.py`, `src/audio_assetlab/resources/manifest.schema.json`, `src/audio_assetlab/resources/manifest-template.yaml`, `examples/stable-audio-music.yaml`, `docs/manifest-format.md`, `tests/test_manifest.py` — Added validated manifest and discovery support for Stable Audio 3 Small-Music with ball-sort and product-video examples.
+- `docs/product-use-cases.md`, `README.md` — Documented the ball-sort and HyperFrames audio use cases, commercially usable engine strategy, licensing boundary, and delivery roadmap.
 - `AGENTS.md` — Established repository operating rules, Git workflow, changelog requirements, and Audio Asset Lab safeguards.
 - `.gitignore` — Excluded local operating-system metadata from version control.
 - `docs/changelog.md` — Created the required project change history.
@@ -24,6 +27,9 @@
 
 ### Changed
 
+- `examples/stable-audio-music.yaml`, `src/audio_assetlab/resources/manifest-template.yaml`, `docs/manifest-format.md` — Set music examples to the clean default guidance after real inference showed stronger guidance could clip the decoded waveform.
+- `src/audio_assetlab/stable_audio_runtime.py`, `src/audio_assetlab/cli.py`, `scripts/setup-stable-audio-mlx`, `scripts/fetch_stable_audio_weights.py`, `tests/test_stable_audio_runtime.py` — Generalized the isolated Stable Audio runtime for independently inspectable and downloadable Small-SFX and Small-Music engines with shared weights.
+- `docs/stable-audio-sfx.md` — Removed MusicGen from the supported fallback plan and documented the commercial-use license requirement for future model integrations.
 - `AGENTS.md`, `docs/changelog.md` — Adopted a grouped, release-ready changelog format based on Keep a Changelog.
 - `.gitignore` — Excluded local Python environments, caches, and generated audio workspaces.
 - `.gitignore`, `examples/procedural-pack.yaml` — Kept regenerable proof candidates out of Git and avoided duplicate WAV delivery files alongside committed lossless masters.
@@ -32,4 +38,7 @@
 
 ### Fixed
 
+- `src/audio_assetlab/cli.py`, `src/audio_assetlab/resources/manifest-template.yaml`, `tests/test_cli.py` — Made CLI help and the emitted manifest format teach the longer-generation, crop, then fade workflow for short model-generated reactions.
+- `examples/stable-audio-sfx.yaml`, `src/audio_assetlab/resources/manifest-template.yaml`, `docs/stable-audio-sfx.md`, `docs/product-use-cases.md`, `docs/manifest-format.md` — Replaced the misleading model-generated victory example with a non-tonal impact and documented the validated routing of short tonal cues to procedural synthesis.
+- `src/audio_assetlab/stable_audio_runtime.py`, `tests/test_stable_audio_runtime.py` — Preserved the pinned Hugging Face snapshot revision when snapshot files resolve onward to blob storage and required the expected revision for engine readiness.
 - `src/audio_assetlab/audio.py`, `src/audio_assetlab/build.py` — Preserved the correct duration and channel count when mastering already-interleaved stereo model output.

@@ -31,25 +31,68 @@ assets:
       - op: peak_normalize
         peak_db: -3
 
+  # Clean tonal cues are deterministic; choose bell, marimba, or arcade.
+  - id: example-victory-jingle
+    kind: sfx
+    engine: procedural
+    preset: victory_jingle
+    duration: 1.4
+    seeds: [9501]
+    license: NOASSERTION
+    params:
+      root_note: C5
+      tone: bell
+      brightness: 0.55
+    postprocess:
+      - op: peak_normalize
+        peak_db: -2
+
   # Prompt-driven SFX requires the separately installed Stable Audio MLX runtime.
-  - id: example-celebration
+  - id: example-impact
     kind: sfx
     engine: stable-audio-3-small-sfx
     prompt: >
-      Bright playful arcade victory celebration, short sparkling chime,
-      cheerful upward flourish, isolated studio sound effect
-    negative_prompt: speech, crowd, ambience, background music, long reverb
-    duration: 2.5
+      Single wooden game ball dropping onto a smooth wooden board,
+      compact hollow impact, warm natural resonance, isolated studio recording
+    negative_prompt: music, melody, speech, ambience, scraping, metallic ringing
+    duration: 1.0
     seeds: [7101, 7102, 7103]
     variants_to_keep: 2
     license: Stability AI Community License
     params:
       steps: 8
-      cfg: 3.0
+      cfg: 1.0
       apg: 1.0
     postprocess:
       - op: fade
         in_ms: 3
-        out_ms: 60
+        out_ms: 40
+      - op: peak_normalize
+        peak_db: -1
+
+  # Generate sufficient musical context, then crop and fade the delivery asset.
+  - id: example-victory-reaction
+    kind: music
+    engine: stable-audio-3-small-music
+    prompt: >
+      Energetic celebratory puzzle game victory cue, immediate ascending hook,
+      bright synth bells and upbeat percussion, joyful major key, instrumental
+    negative_prompt: vocals, speech, harsh noise, slow ambient intro
+    # Generation duration provides musical context; crop controls final length.
+    duration: 15
+    seeds: [8101, 8102, 8103]
+    variants_to_keep: 2
+    license: Stability AI Community License
+    params:
+      steps: 8
+      cfg: 1.0
+      apg: 1.0
+    postprocess:
+      - op: crop
+        start_seconds: 0
+        duration_seconds: 5
+      - op: fade
+        in_ms: 10
+        out_ms: 500
       - op: peak_normalize
         peak_db: -1

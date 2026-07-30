@@ -179,6 +179,85 @@ def _note_frequency(note: str) -> float:
     return 440.0 * math.pow(2.0, semitones / 12.0)
 
 
+def _victory_jingle(
+    asset: dict[str, Any], sample_rate: int, rng: random.Random
+) -> list[float]:
+    """Synthesize a clean ascending major jingle with a resolved final chord."""
+    duration = float(asset["duration"])
+    params = asset.get("params", {})
+    root = _note_frequency(str(params.get("root_note", "C5")))
+    tone = str(params.get("tone", "bell"))
+    brightness = float(params.get("brightness", 0.55))
+
+    timbres = {
+        "bell": (
+            ((1.0, 1.0), (2.0, 0.18), (3.01, 0.09), (4.2, 0.045)),
+            4.2,
+        ),
+        "marimba": (
+            ((1.0, 1.0), (4.0, 0.12), (10.0, 0.025)),
+            8.5,
+        ),
+        "arcade": (
+            ((1.0, 1.0), (2.0, 0.14), (3.0, 0.055)),
+            5.8,
+        ),
+    }
+    partials, decay_rate = timbres[tone]
+    starts = (0.0, 0.18, 0.36, 0.56)
+    intervals = (0, 4, 7, 12)
+    events: list[tuple[float, float, float, float]] = []
+    for event_index, (start_fraction, semitones) in enumerate(
+        zip(starts, intervals, strict=True)
+    ):
+        start = duration * start_fraction
+        life = duration * (0.38 if event_index < 3 else 0.44)
+        frequency = root * math.pow(2.0, semitones / 12.0)
+        detune = math.pow(2.0, rng.uniform(-1.5, 1.5) / 1200.0)
+        events.append((start, life, frequency * detune, 1.0))
+
+    # A quiet major triad beneath the octave gives the last note a resolved,
+    # celebratory ending without requiring a generated musical phrase.
+    final_start = duration * starts[-1]
+    final_life = duration - final_start
+    for semitones, level in ((4, 0.28), (7, 0.24)):
+        frequency = root * math.pow(2.0, semitones / 12.0)
+        events.append((final_start, final_life, frequency, level))
+
+    samples: list[float] = []
+    for index in range(round(duration * sample_rate)):
+        time = index / sample_rate
+        value = 0.0
+        for start, life, frequency, level in events:
+            local_time = time - start
+            if local_time < 0 or local_time >= life:
+                continue
+            attack = min(0.004, life * 0.08)
+            release = min(0.08, life * 0.3)
+            envelope = _envelope(local_time, life, attack, release)
+            envelope *= math.exp(-decay_rate * local_time / max(duration, 1e-9))
+            voice = 0.0
+            for partial_index, (ratio, amplitude) in enumerate(partials):
+                high_mix = 1.0 if partial_index == 0 else 0.25 + 0.75 * brightness
+                partial_decay = math.exp(
+                    -partial_index * 1.8 * local_time / max(duration, 1e-9)
+                )
+                voice += (
+                    amplitude
+                    * high_mix
+                    * partial_decay
+                    * math.sin(TAU * frequency * ratio * local_time)
+                )
+            value += level * envelope * voice
+        samples.append(value)
+
+    highest = max((abs(sample) for sample in samples), default=0.0)
+    if highest > 0:
+        gain = 0.72 / highest
+        samples = [sample * gain for sample in samples]
+    return samples
+
+
 def _game_loop(
     asset: dict[str, Any], sample_rate: int, rng: random.Random
 ) -> list[float]:
@@ -230,6 +309,7 @@ GENERATORS: dict[
     "beep": _beep,
     "error_buzz": _error_buzz,
     "success": _success,
+    "victory_jingle": _victory_jingle,
     "whoosh": _whoosh,
     "game_loop": _game_loop,
 }

@@ -51,6 +51,29 @@ def _trim_silence(buffer: AudioBuffer, threshold_db: float) -> AudioBuffer:
     return AudioBuffer(buffer.samples[start:end], buffer.sample_rate, buffer.channels)
 
 
+def _crop(
+    buffer: AudioBuffer,
+    start_seconds: float,
+    duration_seconds: float,
+) -> AudioBuffer:
+    if start_seconds < 0:
+        raise ValueError("crop start_seconds must be at least 0")
+    if duration_seconds <= 0:
+        raise ValueError("crop duration_seconds must be greater than 0")
+    start_frame = round(start_seconds * buffer.sample_rate)
+    frame_count = round(duration_seconds * buffer.sample_rate)
+    end_frame = start_frame + frame_count
+    if start_frame >= buffer.frame_count or end_frame > buffer.frame_count:
+        raise ValueError("crop range exceeds the available audio duration")
+    start = start_frame * buffer.channels
+    end = end_frame * buffer.channels
+    return AudioBuffer(
+        buffer.samples[start:end],
+        buffer.sample_rate,
+        buffer.channels,
+    )
+
+
 def _fade(buffer: AudioBuffer, in_ms: float, out_ms: float) -> AudioBuffer:
     samples = list(buffer.samples)
     fade_in = min(buffer.frame_count, round(in_ms * buffer.sample_rate / 1000.0))
@@ -131,6 +154,12 @@ def apply_postprocess(
         op = operation["op"]
         if op == "trim_silence":
             result = _trim_silence(result, float(operation.get("threshold_db", -50)))
+        elif op == "crop":
+            result = _crop(
+                result,
+                float(operation["start_seconds"]),
+                float(operation["duration_seconds"]),
+            )
         elif op == "fade":
             result = _fade(
                 result,

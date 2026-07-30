@@ -40,7 +40,7 @@ a machine-readable success or error result with dotted field paths.
 | --- | --- | --- |
 | `id` | Yes | Unique filesystem-safe asset identifier. |
 | `kind` | Yes | `sfx` or `music`. |
-| `engine` | Yes | `procedural` or `stable-audio-3-small-sfx`. |
+| `engine` | Yes | `procedural`, `stable-audio-3-small-sfx`, or `stable-audio-3-small-music`. |
 | `preset` | For procedural | Procedural synthesis recipe. Not used by prompt-driven engines. |
 | `duration` | Yes | Requested duration in seconds, greater than zero. |
 | `seeds` | Yes | One or more integer seeds used for reproducible candidates. |
@@ -52,12 +52,20 @@ a machine-readable success or error result with dotted field paths.
 | `postprocess` | No | Ordered processing operations. |
 
 Initial procedural presets are `ball_impact`, `beep`, `error_buzz`,
-`success`, `whoosh`, and `game_loop`.
+`success`, `victory_jingle`, `whoosh`, and `game_loop`.
 
 Stable Audio 3 Small-SFX requires a non-empty `prompt`, supports durations up
 to 120 seconds, and accepts `steps` (`1`–`16`), `cfg` (`0`–`10`), and `apg`
 (`0`–`1`) in `params`. The separate MLX runtime must be installed before
-generation; manifest validation does not download or load the model.
+generation; manifest validation does not download or load the model. Use it for
+non-tonal effects rather than short clean notes or victory jingles.
+
+Stable Audio 3 Small-Music uses the same controls and duration limit, requires
+`kind: music`, and shares the isolated MLX runtime. Model output is not assumed
+to form a seamless loop; use the `loop` post-processing operation and audition
+the resulting boundary. Start music generation at the model's default
+`cfg: 1.0`; stronger guidance can overdrive the decoded waveform and should be
+auditioned for clipping before use.
 
 ### Procedural preset parameters
 
@@ -67,6 +75,7 @@ generation; manifest validation does not download or load the model.
 | `beep` | `frequency_hz`: `20`–`20000`; `waveform`: `sine`, `square`, or `triangle` |
 | `error_buzz` | `frequency_hz`: `20`–`20000` |
 | `success` | `frequency_hz`: `20`–`20000` |
+| `victory_jingle` | `root_note`: note such as `C5`; `tone`: `bell`, `marimba`, or `arcade`; `brightness`: `0`–`1` |
 | `whoosh` | `brightness`: `0`–`1` |
 | `game_loop` | `bpm`: `40`–`240`; `root_note`: note and octave such as `C4` or `F#3` |
 
@@ -76,6 +85,9 @@ Each item is an object with an `op` field and optional operation settings:
 
 ```yaml
 postprocess:
+  - op: crop
+    start_seconds: 0
+    duration_seconds: 5
   - op: trim_silence
     threshold_db: -50
   - op: fade
@@ -89,7 +101,10 @@ postprocess:
 ```
 
 Supported operations will be validated before generation. An unknown operation
-is an error rather than being silently ignored.
+is an error rather than being silently ignored. `crop` preserves the complete
+generated candidate while limiting the selected master and exports to the
+requested range. Put `crop` before `fade` when the extracted clip needs its own
+fade-in or fade-out.
 
 ## Reproducibility
 

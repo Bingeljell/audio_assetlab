@@ -11,7 +11,16 @@ import yaml
 
 IDENTIFIER = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 STABLE_AUDIO_SFX_ENGINE = "stable-audio-3-small-sfx"
-ENGINES = {"procedural", STABLE_AUDIO_SFX_ENGINE}
+STABLE_AUDIO_MUSIC_ENGINE = "stable-audio-3-small-music"
+STABLE_AUDIO_ENGINES = {
+    STABLE_AUDIO_SFX_ENGINE,
+    STABLE_AUDIO_MUSIC_ENGINE,
+}
+STABLE_AUDIO_KINDS = {
+    STABLE_AUDIO_SFX_ENGINE: "sfx",
+    STABLE_AUDIO_MUSIC_ENGINE: "music",
+}
+ENGINES = {"procedural", *STABLE_AUDIO_ENGINES}
 ROOT_KEYS = {"version", "project", "defaults", "assets"}
 DEFAULT_KEYS = {"sample_rate", "channels", "master_format", "exports"}
 ASSET_KEYS = {
@@ -33,11 +42,13 @@ PRESETS = {
     "beep",
     "error_buzz",
     "success",
+    "victory_jingle",
     "whoosh",
     "game_loop",
 }
 POSTPROCESS_KEYS = {
     "trim_silence": {"op", "threshold_db"},
+    "crop": {"op", "start_seconds", "duration_seconds"},
     "fade": {"op", "in_ms", "out_ms"},
     "mono": {"op"},
     "peak_normalize": {"op", "peak_db"},
@@ -48,6 +59,7 @@ PARAM_KEYS = {
     "beep": {"frequency_hz", "waveform"},
     "error_buzz": {"frequency_hz"},
     "success": {"frequency_hz"},
+    "victory_jingle": {"root_note", "tone", "brightness"},
     "whoosh": {"brightness"},
     "game_loop": {"bpm", "root_note"},
 }
@@ -147,6 +159,8 @@ def _validate_postprocess(
 
         numeric_fields = {
             "threshold_db": (-120, 0),
+            "start_seconds": (0, 600),
+            "duration_seconds": (0, 600),
             "in_ms": (0, 60000),
             "out_ms": (0, 60000),
             "peak_db": (-60, 0),
@@ -163,6 +177,36 @@ def _validate_postprocess(
                     ValidationIssue(
                         f"{op_path}.{key}",
                         f"must be between {minimum} and {maximum}",
+                    )
+                )
+
+        if op == "crop":
+            for required in ("start_seconds", "duration_seconds"):
+                if required not in operation:
+                    issues.append(
+                        ValidationIssue(f"{op_path}.{required}", "is required")
+                    )
+            start_seconds = operation.get("start_seconds")
+            crop_duration = operation.get("duration_seconds")
+            if _number(crop_duration) and crop_duration <= 0:
+                issues.append(
+                    ValidationIssue(
+                        f"{op_path}.duration_seconds",
+                        "must be greater than 0",
+                    )
+                )
+            if (
+                _number(start_seconds)
+                and _number(crop_duration)
+                and _number(duration)
+                and start_seconds >= 0
+                and crop_duration > 0
+                and start_seconds + crop_duration > duration
+            ):
+                issues.append(
+                    ValidationIssue(
+                        f"{op_path}.duration_seconds",
+                        "crop range must fit inside the generated duration",
                     )
                 )
 
@@ -226,20 +270,21 @@ def _validate_asset(
                 f"must be one of: {', '.join(sorted(PRESETS))}",
             )
         )
-    elif engine == STABLE_AUDIO_SFX_ENGINE and "preset" in asset:
+    elif engine in STABLE_AUDIO_ENGINES and "preset" in asset:
         issues.append(
             ValidationIssue(
                 f"{path}.preset",
-                f"is not supported by {STABLE_AUDIO_SFX_ENGINE}; use prompt instead",
+                f"is not supported by {engine}; use prompt instead",
             )
         )
 
-    if engine == STABLE_AUDIO_SFX_ENGINE:
-        if asset.get("kind") != "sfx":
+    if engine in STABLE_AUDIO_ENGINES:
+        required_kind = STABLE_AUDIO_KINDS[engine]
+        if asset.get("kind") != required_kind:
             issues.append(
                 ValidationIssue(
                     f"{path}.kind",
-                    f"must be sfx for {STABLE_AUDIO_SFX_ENGINE}",
+                    f"must be {required_kind} for {engine}",
                 )
             )
         prompt = asset.get("prompt")
@@ -247,21 +292,21 @@ def _validate_asset(
             issues.append(
                 ValidationIssue(
                     f"{path}.prompt",
-                    f"is required for {STABLE_AUDIO_SFX_ENGINE}",
+                    f"is required for {engine}",
                 )
             )
 
     duration = asset.get("duration")
     if not _number(duration):
         issues.append(ValidationIssue(f"{path}.duration", "must be a number"))
-    elif engine == STABLE_AUDIO_SFX_ENGINE and not 0 < duration <= 120:
+    elif engine in STABLE_AUDIO_ENGINES and not 0 < duration <= 120:
         issues.append(
             ValidationIssue(
                 f"{path}.duration",
-                f"must be greater than 0 and at most 120 for {STABLE_AUDIO_SFX_ENGINE}",
+                f"must be greater than 0 and at most 120 for {engine}",
             )
         )
-    elif engine != STABLE_AUDIO_SFX_ENGINE and not 0 < duration <= 600:
+    elif engine not in STABLE_AUDIO_ENGINES and not 0 < duration <= 600:
         issues.append(
             ValidationIssue(f"{path}.duration", "must be greater than 0 and at most 600")
         )
@@ -303,7 +348,7 @@ def _validate_asset(
         elif engine == "procedural" and preset in PARAM_KEYS:
             _unknown_keys(params, PARAM_KEYS[preset], params_path, issues)
             _validate_procedural_params(preset, params, params_path, issues)
-        elif engine == STABLE_AUDIO_SFX_ENGINE:
+        elif engine in STABLE_AUDIO_ENGINES:
             _unknown_keys(params, STABLE_AUDIO_PARAM_KEYS, params_path, issues)
             _validate_stable_audio_params(params, params_path, issues)
     for prompt_field in ("prompt", "negative_prompt"):
@@ -366,6 +411,24 @@ def _validate_procedural_params(
         _bounded_param(params, "frequency_hz", 20, 20000, path, issues)
     elif preset in {"error_buzz", "success"}:
         _bounded_param(params, "frequency_hz", 20, 20000, path, issues)
+    elif preset == "victory_jingle":
+        tone = params.get("tone", "bell")
+        if tone not in {"bell", "marimba", "arcade"}:
+            issues.append(
+                ValidationIssue(
+                    f"{path}.tone", "must be bell, marimba, or arcade"
+                )
+            )
+        root_note = params.get("root_note", "C5")
+        if not isinstance(root_note, str) or not re.fullmatch(
+            r"[A-G](?:#)?[0-8]", root_note
+        ):
+            issues.append(
+                ValidationIssue(
+                    f"{path}.root_note", "must be a note such as C5 or F#4"
+                )
+            )
+        _bounded_param(params, "brightness", 0, 1, path, issues)
     elif preset == "whoosh":
         _bounded_param(params, "brightness", 0, 1, path, issues)
     elif preset == "game_loop":

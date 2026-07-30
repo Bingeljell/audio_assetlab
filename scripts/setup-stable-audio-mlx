@@ -10,7 +10,8 @@ source_revision="124e8a799f57a1f665495ecb72e547d0a62867f1"
 
 fetch_source=false
 install_dependencies=false
-download_weights=false
+download_sfx=false
+download_music=false
 accept_stability_license=false
 accept_gemma_terms=false
 
@@ -21,9 +22,11 @@ usage() {
     'Actions:' \
     '  --fetch-source       Clone the pinned official source only' \
     '  --install-deps       Create the isolated MLX environment (also fetches source)' \
-    '  --download-weights   Download ~1.7 GB of pinned text-to-audio weights' \
+    '  --download-sfx       Download ~1.7 GB of pinned Small-SFX weights' \
+    '  --download-music     Download ~1.7 GB of pinned Small-Music weights' \
+    '  --download-all       Download ~2.6 GB for both engines' \
     '' \
-    'Required with --download-weights:' \
+    'Required with any download action:' \
     '  --accept-stability-license' \
     '  --accept-gemma-terms'
 }
@@ -32,8 +35,19 @@ while [ "$#" -gt 0 ]; do
   case "$1" in
     --fetch-source) fetch_source=true ;;
     --install-deps) install_dependencies=true; fetch_source=true ;;
-    --download-weights)
-      download_weights=true
+    --download-sfx)
+      download_sfx=true
+      install_dependencies=true
+      fetch_source=true
+      ;;
+    --download-music)
+      download_music=true
+      install_dependencies=true
+      fetch_source=true
+      ;;
+    --download-all)
+      download_sfx=true
+      download_music=true
       install_dependencies=true
       fetch_source=true
       ;;
@@ -50,7 +64,7 @@ if [ "$fetch_source" = false ]; then
   exit 2
 fi
 
-if [ "$download_weights" = true ]; then
+if [ "$download_sfx" = true ] || [ "$download_music" = true ]; then
   if [ "$accept_stability_license" = false ] || [ "$accept_gemma_terms" = false ]; then
     printf '%s\n' \
       'Weight download requires both explicit license acknowledgements.' \
@@ -89,13 +103,22 @@ if [ "$install_dependencies" = true ]; then
   "$runtime_mlx/install.sh" --python 3.11
 fi
 
-if [ "$download_weights" = true ]; then
+if [ "$download_sfx" = true ]; then
+  weight_arguments=(--runtime "$runtime_mlx" --engine sfx)
+  if [ "$download_music" = true ]; then
+    weight_arguments+=(--engine music)
+  fi
   "$runtime_mlx/.venv/bin/python" \
     "$repository_root/scripts/fetch_stable_audio_weights.py" \
-    --runtime "$runtime_mlx"
+    "${weight_arguments[@]}"
+elif [ "$download_music" = true ]; then
+  "$runtime_mlx/.venv/bin/python" \
+    "$repository_root/scripts/fetch_stable_audio_weights.py" \
+    --runtime "$runtime_mlx" \
+    --engine music
 fi
 
 printf 'Stable Audio source ready at %s\n' "$runtime_mlx"
-if [ "$download_weights" = false ]; then
+if [ "$download_sfx" = false ] && [ "$download_music" = false ]; then
   printf 'No model weights were downloaded.\n'
 fi

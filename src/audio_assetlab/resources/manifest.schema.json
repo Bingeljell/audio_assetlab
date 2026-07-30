@@ -69,7 +69,11 @@
           "enum": ["sfx", "music"]
         },
         "engine": {
-          "enum": ["procedural", "stable-audio-3-small-sfx"]
+          "enum": [
+            "procedural",
+            "stable-audio-3-small-sfx",
+            "stable-audio-3-small-music"
+          ]
         },
         "preset": {
           "enum": [
@@ -77,6 +81,7 @@
             "beep",
             "error_buzz",
             "success",
+            "victory_jingle",
             "whoosh",
             "game_loop"
           ]
@@ -178,11 +183,77 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "engine": {"const": "stable-audio-3-small-music"}
+            },
+            "required": ["engine"]
+          },
+          "then": {
+            "required": ["prompt"],
+            "properties": {
+              "kind": {"const": "music"},
+              "preset": false,
+              "duration": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 120
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "steps": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 16,
+                    "default": 8
+                  },
+                  "cfg": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 1
+                  },
+                  "apg": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 1
+                  }
+                }
+              }
+            }
+          }
         }
       ]
     },
     "postprocess": {
       "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "start_seconds", "duration_seconds"],
+          "properties": {
+            "op": {"const": "crop"},
+            "start_seconds": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 600
+            },
+            "duration_seconds": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 600
+            }
+          }
+        },
         {
           "type": "object",
           "additionalProperties": false,

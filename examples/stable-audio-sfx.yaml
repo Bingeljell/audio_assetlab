@@ -10,25 +10,25 @@ defaults:
     - ogg
 
 assets:
-  - id: victory-celebration
+  - id: wooden-ball-impact
     kind: sfx
     engine: stable-audio-3-small-sfx
     prompt: >
-      Bright playful arcade victory celebration, short sparkling chime,
-      cheerful upward flourish, isolated studio sound effect
+      Single wooden game ball dropping onto a smooth wooden board,
+      compact hollow impact, warm natural resonance, isolated studio recording
     negative_prompt: >
-      speech, crowd, ambience, background music, long reverb
-    duration: 2.5
+      music, melody, speech, ambience, scraping, metallic ringing
+    duration: 1.0
     seeds: [7101, 7102, 7103, 7104]
     variants_to_keep: 3
     license: Stability AI Community License
     params:
       steps: 8
-      cfg: 3.0
+      cfg: 1.0
       apg: 1.0
     postprocess:
       - op: fade
         in_ms: 3
-        out_ms: 60
+        out_ms: 40
       - op: peak_normalize
         peak_db: -1
