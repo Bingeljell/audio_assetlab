@@ -94,6 +94,32 @@ class ManifestTests(unittest.TestCase):
             {issue.path for issue in context.exception.issues},
         )
 
+    def test_stable_audio_medium_accepts_music_up_to_380_seconds(self) -> None:
+        manifest = copy.deepcopy(
+            load_manifest(Path("examples/stable-audio-music.yaml"))
+        )
+        manifest["assets"] = [manifest["assets"][0]]
+        manifest["assets"][0]["engine"] = "stable-audio-3-medium"
+        manifest["assets"][0]["duration"] = 380
+
+        validate_manifest(manifest)
+
+    def test_stable_audio_medium_rejects_sfx_and_longer_duration(self) -> None:
+        manifest = copy.deepcopy(
+            load_manifest(Path("examples/stable-audio-music.yaml"))
+        )
+        manifest["assets"] = [manifest["assets"][0]]
+        manifest["assets"][0]["engine"] = "stable-audio-3-medium"
+        manifest["assets"][0]["kind"] = "sfx"
+        manifest["assets"][0]["duration"] = 381
+
+        with self.assertRaises(ManifestValidationError) as context:
+            validate_manifest(manifest)
+
+        paths = {issue.path for issue in context.exception.issues}
+        self.assertIn("assets[0].kind", paths)
+        self.assertIn("assets[0].duration", paths)
+
     def test_victory_jingle_example_is_valid(self) -> None:
         manifest = load_manifest(Path("examples/victory-jingle.yaml"))
         self.assertEqual(len(manifest["assets"]), 3)

@@ -217,6 +217,71 @@ class BuildTests(unittest.TestCase):
             )
             self.assertEqual(verify_workspace(manifest, workspace), [])
 
+    def test_stable_audio_medium_records_distinct_model_revisions(self) -> None:
+        manifest = load_manifest(Path("examples/stable-audio-music.yaml"))
+        manifest["project"] = "test-medium"
+        manifest["defaults"]["exports"] = ["wav"]
+        manifest["assets"] = [manifest["assets"][1]]
+        manifest["assets"][0]["engine"] = "stable-audio-3-medium"
+        manifest["assets"][0]["duration"] = 0.1
+        manifest["assets"][0]["seeds"] = [95017]
+        manifest["assets"][0]["variants_to_keep"] = 1
+        manifest["assets"][0]["postprocess"] = []
+
+        def fake_generate(asset, seed, path):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with wave.open(str(path), "wb") as output:
+                output.setnchannels(2)
+                output.setsampwidth(2)
+                output.setframerate(44100)
+                frames = bytearray()
+                for index in range(round(asset["duration"] * 44100)):
+                    sample = round(
+                        math.sin(math.tau * 330 * index / 44100) * 12000
+                    )
+                    frames.extend(struct.pack("<hh", sample, sample))
+                output.writeframes(frames)
+            return {
+                "sample_rate": 44100,
+                "channels": "stereo",
+                "duration": asset["duration"],
+                "source_revision": "source-revision",
+                "weights_revision": "medium-weights-revision",
+                "text_encoder_weights_revision": "text-weights-revision",
+                "model_id": "stabilityai/stable-audio-3-medium",
+                "optimized_model_id": "stabilityai/stable-audio-3-optimized",
+                "stdout": "",
+            }
+
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            with patch(
+                "audio_assetlab.generate.generate_stable_audio_candidate",
+                side_effect=fake_generate,
+            ):
+                built = build_manifest(
+                    manifest,
+                    Path("examples/stable-audio-music.yaml"),
+                    workspace,
+                )
+
+            record = json.loads(
+                built[0].provenance_path.read_text(encoding="utf-8")
+            )
+            self.assertEqual(
+                record["generator"]["model"],
+                "stabilityai/stable-audio-3-medium",
+            )
+            self.assertEqual(
+                record["generator"]["model_revision"],
+                "medium-weights-revision",
+            )
+            self.assertEqual(
+                record["generator"]["text_encoder_revision"],
+                "text-weights-revision",
+            )
+            self.assertEqual(verify_workspace(manifest, workspace), [])
+
 
 if __name__ == "__main__":
     unittest.main()

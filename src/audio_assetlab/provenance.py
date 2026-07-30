@@ -88,6 +88,11 @@ def write_provenance(
         "model_revision": (
             engine_metadata.get("weights_revision") if is_stable_audio else None
         ),
+        "text_encoder_revision": (
+            engine_metadata.get("text_encoder_weights_revision")
+            if is_stable_audio
+            else None
+        ),
         "runtime_source_revision": (
             engine_metadata.get("source_revision") if is_stable_audio else None
         ),
