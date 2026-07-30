@@ -156,10 +156,12 @@ whooshes, crashes, textures, and environmental sounds. It is not the preferred
 engine for clean notes or short musical UI feedback.
 
 Use the deterministic procedural `victory_jingle` preset for a short clean
-victory flourish, or `success` for a simpler notification. Use Small-Music for
-a longer victory-screen cue or background track; very short generated music
-stings are also inconsistent and should not be treated as a reliable
-replacement for procedural UI synthesis.
+victory flourish, or `success` for a simpler notification. Use Stable Audio 3
+Medium for the preferred model-backed victory-screen cue or background track;
+Small-Music remains the lighter-weight alternative. Very short generated music
+stings remain prompt- and seed-dependent and should not be treated as a
+guaranteed replacement for procedural UI synthesis. See
+`docs/stable-audio-medium.md` for the controlled 5/10/15-second evaluation.
 
 ## Safety and reproducibility
 

@@ -41,11 +41,14 @@ this repository, its Python environment, or any model runtime.
 | `procedural` | Clean UI tones, victory jingles, impacts, whooshes, and simple loops | Included; deterministic and weight-free |
 | `stable-audio-3-small-sfx` | Prompt-driven crashes, impacts, transitions, textures, and ambience | Optional Apple Silicon MLX runtime |
 | `stable-audio-3-small-music` | Game background music, longer victory cues, and video music beds | Optional Apple Silicon MLX runtime |
+| `stable-audio-3-medium` | Higher-quality music and celebratory reactions | Optional Apple Silicon MLX runtime |
 
 Short tonal reactions are a known boundary for the model-backed engines. Use
 the procedural `victory_jingle` or `success` preset for a clean short cue. For a
 short excerpt of generated music, create 10–15 seconds of musical context, then
-apply `crop` before `fade` in the manifest.
+apply `crop` before `fade` in the manifest. Stable Audio 3 Medium is the
+preferred model-backed route when musical quality matters; Small-Music remains
+the lighter option.
 
 ## Requirements
 
@@ -163,9 +166,11 @@ Readiness checks do not load a model or download anything:
 ```console
 uv run audio-lab engine status stable-audio-3-small-sfx
 uv run audio-lab engine status stable-audio-3-small-music
+uv run audio-lab engine status stable-audio-3-medium
 ```
 
-After reviewing and accepting the upstream terms, install one engine or both:
+After reviewing and accepting the upstream terms, install one engine or all
+three:
 
 ```console
 scripts/setup-stable-audio-mlx --download-sfx \
@@ -174,14 +179,17 @@ scripts/setup-stable-audio-mlx --download-sfx \
 scripts/setup-stable-audio-mlx --download-music \
   --accept-stability-license --accept-gemma-terms
 
-# Or install both task-specific models and their shared components:
+scripts/setup-stable-audio-mlx --download-medium \
+  --accept-stability-license --accept-gemma-terms
+
+# Or install all three models and their shared components:
 scripts/setup-stable-audio-mlx --download-all \
   --accept-stability-license --accept-gemma-terms
 ```
 
-The complete SFX and music setup is approximately 2.6 GB. Weights, caches, and
-the isolated runtime are ignored by Git. Normal validation and builds never
-download missing weights.
+The complete three-engine text-to-audio setup is approximately 7.3 GB. Weights,
+caches, and the isolated runtime are ignored by Git. Normal validation and
+builds never download missing weights.
 
 The model source and weights have licenses separate from this repository.
 Review the
@@ -215,6 +223,8 @@ hashes, and provenance consistency.
   licensing policy
 - [Stable Audio integration](docs/stable-audio-sfx.md) — audited MLX runtime
   and model limitations
+- [Stable Audio 3 Medium](docs/stable-audio-medium.md) — quality route,
+  controlled evaluation, and output-safety guidance
 - [Changelog](docs/changelog.md) — unreleased and historical changes
 - [Contributing](CONTRIBUTING.md) — development workflow and project safeguards
 

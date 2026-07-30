@@ -104,6 +104,21 @@ class ManifestTests(unittest.TestCase):
 
         validate_manifest(manifest)
 
+    def test_stable_audio_medium_example_is_valid(self) -> None:
+        manifest = load_manifest(Path("examples/stable-audio-medium.yaml"))
+
+        self.assertEqual(len(manifest["assets"]), 3)
+        self.assertTrue(
+            all(
+                asset["engine"] == "stable-audio-3-medium"
+                for asset in manifest["assets"]
+            )
+        )
+        self.assertEqual(
+            [asset["duration"] for asset in manifest["assets"]],
+            [5, 10, 15],
+        )
+
     def test_stable_audio_medium_rejects_sfx_and_longer_duration(self) -> None:
         manifest = copy.deepcopy(
             load_manifest(Path("examples/stable-audio-music.yaml"))

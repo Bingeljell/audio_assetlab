@@ -40,7 +40,7 @@ a machine-readable success or error result with dotted field paths.
 | --- | --- | --- |
 | `id` | Yes | Unique filesystem-safe asset identifier. |
 | `kind` | Yes | `sfx` or `music`. |
-| `engine` | Yes | `procedural`, `stable-audio-3-small-sfx`, or `stable-audio-3-small-music`. |
+| `engine` | Yes | `procedural`, `stable-audio-3-small-sfx`, `stable-audio-3-small-music`, or `stable-audio-3-medium`. |
 | `preset` | For procedural | Procedural synthesis recipe. Not used by prompt-driven engines. |
 | `duration` | Yes | Requested duration in seconds, greater than zero. |
 | `seeds` | Yes | One or more integer seeds used for reproducible candidates. |
@@ -66,6 +66,14 @@ to form a seamless loop; use the `loop` post-processing operation and audition
 the resulting boundary. Start music generation at the model's default
 `cfg: 1.0`; stronger guidance can overdrive the decoded waveform and should be
 auditioned for clipping before use.
+
+Stable Audio 3 Medium accepts the same controls, requires `kind: music`, and
+supports durations up to 380 seconds. It uses the larger SAME-L decoder and a
+separately pinned model snapshot. Medium is the preferred quality engine for
+music and celebratory reactions when its additional weight footprint is
+acceptable; Small-Music remains the lighter option. Start at `cfg: 1.0` and
+audition raw candidates because the upstream runtime clamps decoded samples to
+the 16-bit WAV range before Audio Asset Lab mastering.
 
 ### Procedural preset parameters
 

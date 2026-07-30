@@ -96,3 +96,25 @@ assets:
         out_ms: 500
       - op: peak_normalize
         peak_db: -1
+
+  # Medium is the higher-quality music option and requires separate SAME-L weights.
+  - id: example-medium-victory-reaction
+    kind: music
+    engine: stable-audio-3-medium
+    prompt: >
+      Energetic celebratory puzzle game victory reaction, immediate triumphant
+      ascending hook from the first beat, bright brass stabs, sparkling synth
+      bells, punchy upbeat percussion, joyful major key, concise instrumental
+      game win fanfare, clean studio production, no vocals, no speech, no
+      ambient intro, no slow build, no distortion
+    duration: 5
+    seeds: [95017]
+    variants_to_keep: 1
+    license: Stability AI Community License
+    params:
+      steps: 8
+      cfg: 1.0
+      apg: 1.0
+    postprocess:
+      - op: peak_normalize
+        peak_db: -1
