@@ -29,6 +29,7 @@
 
 ### Changed
 
+- `AGENTS.md` — Required confirmation before browser-controlled work and established authenticated CLI or API access as the preferred equivalent when it is more efficient.
 - `README.md` — Rebuilt the public project guide with current engine capabilities, a weight-free quick start, manifest and cross-repository examples, model setup, licensing boundaries, architecture, and documentation links.
 - `examples/stable-audio-music.yaml`, `src/audio_assetlab/resources/manifest-template.yaml`, `docs/manifest-format.md` — Set music examples to the clean default guidance after real inference showed stronger guidance could clip the decoded waveform.
 - `src/audio_assetlab/stable_audio_runtime.py`, `src/audio_assetlab/cli.py`, `scripts/setup-stable-audio-mlx`, `scripts/fetch_stable_audio_weights.py`, `tests/test_stable_audio_runtime.py` — Generalized the isolated Stable Audio runtime for independently inspectable and downloadable Small-SFX and Small-Music engines with shared weights.
