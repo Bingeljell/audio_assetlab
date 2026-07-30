@@ -29,8 +29,9 @@ this repository, its Python environment, or any model runtime.
   records prompts, model revisions, processing, licenses, paths, and hashes.
 - **Safe project boundaries.** Model weights and runtimes stay local and out of
   Git; target repositories receive only delivery audio.
-- **Agent-friendly discovery.** `--help`, `--format`, and `--schema` expose the
-  workflow without requiring source-code inspection.
+- **Agent-friendly discovery.** `engine list --json`, `--format`, and
+  `--schema` expose model routing and the manifest contract without requiring
+  source-code inspection.
 - **Explicit output control.** Builds refuse to overwrite existing assets
   unless `--force` is deliberately supplied.
 
@@ -38,8 +39,8 @@ this repository, its Python environment, or any model runtime.
 
 | Engine | Best for | Runtime |
 | --- | --- | --- |
-| `procedural` | Clean UI tones, victory jingles, impacts, whooshes, and simple loops | Included; deterministic and weight-free |
-| `stable-audio-3-small-sfx` | Prompt-driven crashes, impacts, transitions, textures, and ambience | Optional Apple Silicon MLX runtime |
+| `procedural` | Short clean/tonal UI cues, deterministic synthetic effects, and simple loops | Included; deterministic and weight-free |
+| `stable-audio-3-small-sfx` | Short or long prompt-driven non-tonal crashes, impacts, transitions, textures, and ambience | Optional Apple Silicon MLX runtime |
 | `stable-audio-3-small-music` | Game background music, longer victory cues, and video music beds | Optional Apple Silicon MLX runtime |
 | `stable-audio-3-medium` | Higher-quality music and celebratory reactions | Optional Apple Silicon MLX runtime |
 
@@ -49,6 +50,10 @@ short excerpt of generated music, create 10–15 seconds of musical context, the
 apply `crop` before `fade` in the manifest. Stable Audio 3 Medium is the
 preferred model-backed route when musical quality matters; Small-Music remains
 the lighter option.
+
+The current manifest routes only `sfx` and `music`. Speech/voice generation,
+external-audio import, audio-to-audio, and inpainting are not yet supported.
+Run `audio-lab engine list --json` for exact `kind` + `engine` routes.
 
 ## Requirements
 
@@ -70,6 +75,8 @@ cd audio_assetlab
 uv sync
 
 uv run audio-lab --help
+uv run audio-lab engine list
+uv run audio-lab engine list --json
 uv run audio-lab --format
 uv run audio-lab --schema
 ```
@@ -135,6 +142,7 @@ assets:
 Start with the complete commented template rather than memorizing the format:
 
 ```console
+uv run audio-lab engine list --json
 uv run audio-lab --format > my-audio.yaml
 uv run audio-lab validate my-audio.yaml
 uv run audio-lab build my-audio.yaml
@@ -143,6 +151,7 @@ uv run audio-lab verify my-audio.yaml
 
 See [the manifest reference](docs/manifest-format.md) for all fields,
 procedural parameters, model controls, and post-processing operations.
+Engine selection is explicit in each asset; it is not inferred from duration.
 
 ## Use it from another repository
 

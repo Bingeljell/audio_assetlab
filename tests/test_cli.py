@@ -23,11 +23,26 @@ class CliTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as context:
                 main(["--help"])
         self.assertEqual(context.exception.code, 0)
-        self.assertIn("crop before fade", output.getvalue())
+        help_text = output.getvalue()
+        self.assertIn("crop before fade", help_text)
+        self.assertIn("duration never chooses a model", help_text)
+        self.assertIn("audio-lab engine list", help_text)
+        self.assertIn("Short clean/tonal SFX -> procedural", help_text)
+        self.assertIn(
+            "Prompt-driven non-tonal SFX -> stable-audio-3-small-sfx",
+            help_text,
+        )
+        self.assertIn(
+            "Preferred-quality music/reactions -> stable-audio-3-medium",
+            help_text,
+        )
 
     def test_format_is_valid_yaml(self) -> None:
         result, output = self.capture("--format")
         self.assertEqual(result, 0)
+        self.assertIn("duration never chooses a model", output)
+        self.assertIn("audio-lab engine list", output)
+        self.assertIn("stabilityai/stable-audio-3-medium", output)
         manifest = yaml.safe_load(output)
         self.assertEqual(manifest["version"], 1)
         crop_operations = [
@@ -53,11 +68,76 @@ class CliTests(unittest.TestCase):
         self.assertEqual(context.exception.code, 0)
         self.assertIn("stable-audio-3-medium", output.getvalue())
 
+    def test_engine_list_json_is_an_agent_selection_contract(self) -> None:
+        result, output = self.capture("engine", "list", "--json")
+        payload = json.loads(output)
+        self.assertEqual(result, 0)
+        self.assertEqual(payload["selection_mode"], "explicit_manifest")
+        self.assertFalse(payload["automatic_selection"])
+        self.assertEqual(payload["selection_field"], "assets[].engine")
+        routes = {item["audio_type"]: item for item in payload["routes"]}
+        self.assertEqual(
+            routes["short_tonal_sfx"]["manifest_route"],
+            {
+                "kind": "sfx",
+                "engine": "procedural",
+                "preset": "victory_jingle",
+            },
+        )
+        self.assertEqual(
+            routes["short_non_tonal_sfx"]["manifest_route"]["engine"],
+            "stable-audio-3-small-sfx",
+        )
+        self.assertEqual(
+            routes["quality_music_or_musical_reaction"]["manifest_route"],
+            {
+                "kind": "music",
+                "engine": "stable-audio-3-medium",
+                "input": "prompt",
+            },
+        )
+        self.assertFalse(routes["speech_or_voice"]["supported"])
+        self.assertIsNone(routes["external_audio_import"]["manifest_route"])
+        engines = {item["engine"]: item for item in payload["engines"]}
+        self.assertEqual(
+            engines["stable-audio-3-medium"]["model_id"],
+            "stabilityai/stable-audio-3-medium",
+        )
+        self.assertEqual(
+            engines["stable-audio-3-medium"]["max_duration_seconds"],
+            380,
+        )
+        self.assertEqual(
+            engines["stable-audio-3-small-sfx"]["kinds"],
+            ["sfx"],
+        )
+        self.assertIn(
+            "source material",
+            engines["stable-audio-3-small-sfx"]["prompt_guidance"],
+        )
+        self.assertIn("victory_jingle", engines["procedural"]["presets"])
+
+    def test_engine_list_human_output_explains_routing(self) -> None:
+        result, output = self.capture("engine", "list")
+        self.assertEqual(result, 0)
+        self.assertIn("never inferred from duration", output)
+        self.assertIn("stabilityai/stable-audio-3-small-sfx", output)
+        self.assertIn("Preferred higher-quality music", output)
+        self.assertIn("prompt guidance:", output)
+        self.assertIn(
+            "short tonal SFX: kind=sfx, engine=procedural, preset=victory_jingle",
+            output,
+        )
+        self.assertIn("speech or voice: not supported", output)
+
     def test_schema_is_valid_json_schema(self) -> None:
         result, output = self.capture("--schema")
         schema = json.loads(output)
         self.assertEqual(result, 0)
         self.assertEqual(schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
+        engine_schema = schema["$defs"]["asset"]["properties"]["engine"]
+        self.assertIn("never selects an engine", engine_schema["description"])
+        self.assertIn("engine list --json", engine_schema["description"])
 
     def test_validate_json_is_machine_readable(self) -> None:
         result, output = self.capture(

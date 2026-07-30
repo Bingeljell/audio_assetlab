@@ -1,4 +1,12 @@
 # Audio Asset Lab manifest version.
+# Engine selection is explicit in each asset; duration never chooses a model.
+# Run `audio-lab engine list` (or add `--json`) before choosing an engine.
+# Quick routing:
+# - short clean/tonal SFX -> kind: sfx + engine: procedural
+# - short/long non-tonal SFX -> kind: sfx + engine: stable-audio-3-small-sfx
+# - lightweight music -> kind: music + engine: stable-audio-3-small-music
+# - preferred-quality music/reactions -> kind: music + engine: stable-audio-3-medium
+# Speech, external import, audio-to-audio, and inpainting are not supported yet.
 version: 1
 
 # Stable, filesystem-safe project identifier.
@@ -13,6 +21,8 @@ defaults:
     - ogg
 
 assets:
+  # Built-in procedural synthesis: deterministic, weight-free clean UI audio.
+  # Choose a supported preset and tune it with preset-specific params.
   - id: example-beep
     kind: sfx
     engine: procedural
@@ -47,7 +57,9 @@ assets:
       - op: peak_normalize
         peak_db: -2
 
-  # Prompt-driven SFX requires the separately installed Stable Audio MLX runtime.
+  # Model: stabilityai/stable-audio-3-small-sfx
+  # Best for non-tonal effects. Describe one event, its material/motion,
+  # acoustic character, recording perspective, and unwanted content.
   - id: example-impact
     kind: sfx
     engine: stable-audio-3-small-sfx
@@ -70,7 +82,9 @@ assets:
       - op: peak_normalize
         peak_db: -1
 
-  # Generate sufficient musical context, then crop and fade the delivery asset.
+  # Model: stabilityai/stable-audio-3-small-music
+  # Lightweight music route. Describe mood, instruments, energy, structure,
+  # intended use, and vocal requirements.
   - id: example-victory-reaction
     kind: music
     engine: stable-audio-3-small-music
@@ -97,7 +111,9 @@ assets:
       - op: peak_normalize
         peak_db: -1
 
-  # Medium is the higher-quality music option and requires separate SAME-L weights.
+  # Model: stabilityai/stable-audio-3-medium
+  # Preferred quality music/reaction route. Describe mood, instruments, energy,
+  # structure, intended use, timing behavior, and vocal requirements.
   - id: example-medium-victory-reaction
     kind: music
     engine: stable-audio-3-medium
@@ -107,6 +123,7 @@ assets:
       bells, punchy upbeat percussion, joyful major key, concise instrumental
       game win fanfare, clean studio production, no vocals, no speech, no
       ambient intro, no slow build, no distortion
+    negative_prompt: vocals, speech, harsh noise, slow ambient intro, distortion
     duration: 5
     seeds: [95017]
     variants_to_keep: 1

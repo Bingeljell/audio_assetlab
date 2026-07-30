@@ -7,14 +7,45 @@ reproduce it.
 The CLI is the canonical discovery mechanism:
 
 ```console
+uv run audio-lab engine list
+uv run audio-lab engine list --json
 uv run audio-lab --format
 uv run audio-lab --schema
 uv run audio-lab validate path/to/manifest.yaml
 ```
 
-`--format` emits a ready-to-edit YAML template. `--schema` emits JSON Schema
-Draft 2020-12 for agents, editors, and other tooling. `validate --json` returns
-a machine-readable success or error result with dotted field paths.
+`engine list` explains which engine and exact model fit each use case, required
+manifest inputs, duration ceilings, prompt construction, setup, and licenses.
+Its `--json` form is the canonical agent-facing selection catalog. `--format`
+emits a ready-to-edit YAML template, and `--schema` emits JSON Schema Draft
+2020-12 for agents, editors, and other tooling. `validate --json` returns a
+machine-readable success or error result with dotted field paths.
+
+## Engine selection
+
+Every asset must choose `engine` explicitly. Audio Asset Lab never infers a
+model from `duration`: the same duration could represent a deterministic UI
+tone, a realistic crash, lightweight background music, or a higher-quality
+musical reaction. Duration only controls generation and validates the chosen
+engine's ceiling.
+
+Use this routing rule:
+
+| Intended result | Engine |
+| --- | --- |
+| Clean deterministic UI tone or short tonal cue | `procedural` |
+| Short or long prompt-driven non-tonal impact, crash, whoosh, texture, or ambience | `stable-audio-3-small-sfx` |
+| Simple deterministic synthesized music loop | `procedural` with `game_loop` |
+| Lightweight background music or video bed | `stable-audio-3-small-music` |
+| Preferred-quality music or celebratory reaction | `stable-audio-3-medium` |
+
+After choosing an engine, use `--format` for complete YAML examples and
+`validate --json` before generation.
+
+Only `sfx` and `music` are supported manifest kinds today. Speech/voice,
+external-audio import, audio-to-audio, and inpainting have no manifest route
+yet; `engine list` reports these boundaries rather than silently substituting
+an unsuitable model.
 
 ## Top-level fields
 
