@@ -4,6 +4,8 @@
 
 ### Added
 
+- `CONTRIBUTING.md` — Added contributor setup, pull-request workflow, testing expectations, and audio provenance safeguards.
+- `docs/assets/audio-asset-lab-cover.jpg` — Added a 1280×640 repository cover and GitHub social-preview image with a shared Audio Asset Lab visual identity.
 - `src/audio_assetlab/processing.py`, `src/audio_assetlab/manifest.py`, `src/audio_assetlab/resources/manifest.schema.json`, `tests/test_processing.py`, `tests/test_manifest.py`, `tests/test_build.py`, `docs/manifest-format.md`, `docs/product-use-cases.md` — Added frame-accurate manifest-driven cropping so a coherent longer generation can produce a reproducible short mastered reaction with subsequent fades.
 - `src/audio_assetlab/generators/procedural.py`, `src/audio_assetlab/manifest.py`, `src/audio_assetlab/resources/manifest.schema.json`, `src/audio_assetlab/resources/manifest-template.yaml`, `examples/victory-jingle.yaml`, `tests/test_manifest.py`, `tests/test_procedural.py`, `docs/manifest-format.md`, `docs/product-use-cases.md`, `docs/stable-audio-sfx.md` — Added a deterministic configurable victory-jingle preset with bell, marimba, and arcade timbres for clean short tonal cues.
 - `src/audio_assetlab/generate.py`, `src/audio_assetlab/provenance.py`, `tests/test_build.py`, `README.md`, `docs/architecture.md`, `docs/product-use-cases.md` — Integrated Small-Music candidates into mastering and export, recorded the exact music model and licenses in provenance, and documented setup and architecture.
@@ -27,6 +29,8 @@
 
 ### Changed
 
+- `AGENTS.md` — Required confirmation before browser-controlled work and established authenticated CLI or API access as the preferred equivalent when it is more efficient.
+- `README.md` — Rebuilt the public project guide with current engine capabilities, a weight-free quick start, manifest and cross-repository examples, model setup, licensing boundaries, architecture, and documentation links.
 - `examples/stable-audio-music.yaml`, `src/audio_assetlab/resources/manifest-template.yaml`, `docs/manifest-format.md` — Set music examples to the clean default guidance after real inference showed stronger guidance could clip the decoded waveform.
 - `src/audio_assetlab/stable_audio_runtime.py`, `src/audio_assetlab/cli.py`, `scripts/setup-stable-audio-mlx`, `scripts/fetch_stable_audio_weights.py`, `tests/test_stable_audio_runtime.py` — Generalized the isolated Stable Audio runtime for independently inspectable and downloadable Small-SFX and Small-Music engines with shared weights.
 - `docs/stable-audio-sfx.md` — Removed MusicGen from the supported fallback plan and documented the commercial-use license requirement for future model integrations.
