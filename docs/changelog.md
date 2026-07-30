@@ -4,6 +4,7 @@
 
 ### Added
 
+- `src/audio_assetlab/engine_catalog.py`, `src/audio_assetlab/cli.py`, `tests/test_cli.py` — Added human-readable and JSON `audio-lab engine list` discovery with explicit routing, exact model IDs, use boundaries, duration limits, manifest inputs, defaults, setup requirements, and licenses.
 - `CONTRIBUTING.md` — Added contributor setup, pull-request workflow, testing expectations, and audio provenance safeguards.
 - `docs/assets/audio-asset-lab-cover.jpg` — Added a 1280×640 repository cover and GitHub social-preview image with a shared Audio Asset Lab visual identity.
 - `examples/stable-audio-medium.yaml`, `src/audio_assetlab/resources/manifest-template.yaml`, `tests/test_cli.py`, `tests/test_manifest.py`, `README.md`, `docs/architecture.md`, `docs/manifest-format.md`, `docs/product-use-cases.md`, `docs/stable-audio-medium.md`, `docs/stable-audio-sfx.md` — Added agent-discoverable Medium examples, setup guidance, routing, controlled 5/10/15-second evaluation results, performance and clipping observations, and public documentation.

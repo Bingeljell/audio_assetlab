@@ -23,7 +23,10 @@ class CliTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as context:
                 main(["--help"])
         self.assertEqual(context.exception.code, 0)
-        self.assertIn("crop before fade", output.getvalue())
+        help_text = output.getvalue()
+        self.assertIn("crop before fade", help_text)
+        self.assertIn("duration never chooses a model", help_text)
+        self.assertIn("audio-lab engine list", help_text)
 
     def test_format_is_valid_yaml(self) -> None:
         result, output = self.capture("--format")
@@ -52,6 +55,40 @@ class CliTests(unittest.TestCase):
                 main(["engine", "status", "--help"])
         self.assertEqual(context.exception.code, 0)
         self.assertIn("stable-audio-3-medium", output.getvalue())
+
+    def test_engine_list_json_is_an_agent_selection_contract(self) -> None:
+        result, output = self.capture("engine", "list", "--json")
+        payload = json.loads(output)
+        self.assertEqual(result, 0)
+        self.assertEqual(payload["selection_mode"], "explicit_manifest")
+        self.assertFalse(payload["automatic_selection"])
+        self.assertEqual(payload["selection_field"], "assets[].engine")
+        engines = {item["engine"]: item for item in payload["engines"]}
+        self.assertEqual(
+            engines["stable-audio-3-medium"]["model_id"],
+            "stabilityai/stable-audio-3-medium",
+        )
+        self.assertEqual(
+            engines["stable-audio-3-medium"]["max_duration_seconds"],
+            380,
+        )
+        self.assertEqual(
+            engines["stable-audio-3-small-sfx"]["kinds"],
+            ["sfx"],
+        )
+        self.assertIn(
+            "source material",
+            engines["stable-audio-3-small-sfx"]["prompt_guidance"],
+        )
+        self.assertIn("victory_jingle", engines["procedural"]["presets"])
+
+    def test_engine_list_human_output_explains_routing(self) -> None:
+        result, output = self.capture("engine", "list")
+        self.assertEqual(result, 0)
+        self.assertIn("never inferred from duration", output)
+        self.assertIn("stabilityai/stable-audio-3-small-sfx", output)
+        self.assertIn("Preferred higher-quality music", output)
+        self.assertIn("prompt guidance:", output)
 
     def test_schema_is_valid_json_schema(self) -> None:
         result, output = self.capture("--schema")

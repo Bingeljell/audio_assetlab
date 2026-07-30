@@ -15,6 +15,7 @@ from audio_assetlab.build import (
     ExportToolError,
     build_manifest,
 )
+from audio_assetlab.engine_catalog import ENGINE_CATALOG, engine_catalog_payload
 from audio_assetlab.generate import OutputExistsError, generate_candidates
 from audio_assetlab.manifest import ManifestValidationError, load_manifest
 from audio_assetlab.stable_audio_runtime import (
@@ -38,7 +39,9 @@ def _build_parser() -> argparse.ArgumentParser:
             "Use --format for a YAML template or --schema for JSON Schema."
         ),
         epilog=(
-            "Short-clip workflow:\n"
+            "Engine selection is explicit; duration never chooses a model.\n"
+            "  Run `audio-lab engine list` for routing guidance and exact model IDs.\n"
+            "\nShort-clip workflow:\n"
             "  Generate enough model duration for a coherent result, then apply\n"
             "  crop before fade in postprocess. Run --format for a complete example."
         ),
@@ -144,10 +147,23 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     engine_parser = subparsers.add_parser(
         "engine",
-        help="inspect optional generator runtimes without loading models",
+        help="list engines or inspect optional runtimes without loading models",
+        description=(
+            "Discover which engine fits an asset or inspect an optional runtime. "
+            "Engine choice is explicit in assets[].engine; duration does not select it."
+        ),
     )
     engine_subparsers = engine_parser.add_subparsers(
         dest="engine_command", metavar="ENGINE_COMMAND"
+    )
+    engine_list_parser = engine_subparsers.add_parser(
+        "list",
+        help="explain engine selection, models, limits, and manifest inputs",
+    )
+    engine_list_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="emit the machine-readable engine selection catalog",
     )
     engine_status_parser = engine_subparsers.add_parser(
         "status",
@@ -163,6 +179,43 @@ def _build_parser() -> argparse.ArgumentParser:
         help="emit a machine-readable runtime status",
     )
     return parser
+
+
+def _engine_list_command(*, as_json: bool) -> int:
+    payload = engine_catalog_payload()
+    if as_json:
+        print(json.dumps(payload, indent=2))
+        return 0
+
+    print("Engine selection: explicit in assets[].engine (never inferred from duration)")
+    print()
+    for item in ENGINE_CATALOG:
+        print(item["engine"])
+        print(f"  model: {item['model_id'] or 'none (built-in synthesis)'}")
+        print(f"  kind: {', '.join(item['kinds'])}")
+        print(f"  choose for: {item['best_for']}")
+        print(f"  avoid for: {item['avoid_for']}")
+        print(f"  duration: greater than 0, up to {item['max_duration_seconds']} seconds")
+        print(f"  manifest input: {item['manifest_input']}")
+        if item["prompt_guidance"]:
+            print(f"  prompt guidance: {item['prompt_guidance']}")
+        if item["default_params"]:
+            settings = ", ".join(
+                f"{key}={value}" for key, value in item["default_params"].items()
+            )
+            print(f"  starting params: {settings}")
+        if item["setup"]:
+            print(
+                "  setup: scripts/setup-stable-audio-mlx "
+                f"{item['setup']} --accept-stability-license "
+                "--accept-gemma-terms"
+            )
+        else:
+            print("  setup: none")
+        print()
+    print("Manifest examples: audio-lab --format")
+    print("Machine-readable schema: audio-lab --schema")
+    return 0
 
 
 def _validate_command(path: Path, *, as_json: bool) -> int:
@@ -461,6 +514,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
     if args.command == "engine" and args.engine_command == "status":
         return _engine_status_command(args.engine, as_json=args.json)
+    if args.command == "engine" and args.engine_command == "list":
+        return _engine_list_command(as_json=args.json)
 
     parser.print_help()
     return 0
