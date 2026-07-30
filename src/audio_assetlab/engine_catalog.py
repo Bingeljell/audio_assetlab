@@ -114,6 +114,105 @@ ENGINE_CATALOG: tuple[dict[str, Any], ...] = (
     },
 )
 
+ROUTING_GUIDE: tuple[dict[str, Any], ...] = (
+    {
+        "audio_type": "short_tonal_sfx",
+        "label": "short tonal SFX",
+        "examples": ["UI confirmation", "clean chime", "victory jingle"],
+        "supported": True,
+        "manifest_route": {
+            "kind": "sfx",
+            "engine": "procedural",
+            "preset": "victory_jingle",
+        },
+        "reason": "Deterministic synthesis is reliable for clean musical notes.",
+    },
+    {
+        "audio_type": "short_non_tonal_sfx",
+        "label": "short non-tonal SFX",
+        "examples": ["impact", "crash", "whoosh", "click", "transition"],
+        "supported": True,
+        "manifest_route": {
+            "kind": "sfx",
+            "engine": STABLE_AUDIO_SFX_ENGINE,
+            "input": "prompt",
+        },
+        "reason": "Small-SFX is the prompt-driven sound-design model.",
+    },
+    {
+        "audio_type": "long_sfx_ambience_or_texture",
+        "label": "long SFX, ambience, or texture",
+        "examples": ["rain ambience", "machine texture", "environmental bed"],
+        "supported": True,
+        "manifest_route": {
+            "kind": "sfx",
+            "engine": STABLE_AUDIO_SFX_ENGINE,
+            "input": "prompt",
+        },
+        "reason": "SFX duration does not change the engine; sound character does.",
+    },
+    {
+        "audio_type": "simple_deterministic_music_loop",
+        "label": "simple deterministic music loop",
+        "examples": ["basic synthesized game loop"],
+        "supported": True,
+        "manifest_route": {
+            "kind": "music",
+            "engine": "procedural",
+            "preset": "game_loop",
+        },
+        "reason": "The built-in loop is reproducible and needs no model.",
+    },
+    {
+        "audio_type": "lightweight_music",
+        "label": "lightweight music",
+        "examples": ["background music", "video bed", "game music"],
+        "supported": True,
+        "manifest_route": {
+            "kind": "music",
+            "engine": STABLE_AUDIO_MUSIC_ENGINE,
+            "input": "prompt",
+        },
+        "reason": "Small-Music trades some quality for a smaller model footprint.",
+    },
+    {
+        "audio_type": "quality_music_or_musical_reaction",
+        "label": "quality music or musical reaction",
+        "examples": ["celebration", "victory reaction", "ad music", "rich music bed"],
+        "supported": True,
+        "manifest_route": {
+            "kind": "music",
+            "engine": STABLE_AUDIO_MEDIUM_ENGINE,
+            "input": "prompt",
+        },
+        "reason": "Medium is the preferred model-backed quality route.",
+    },
+    {
+        "audio_type": "speech_or_voice",
+        "label": "speech or voice",
+        "examples": ["narration", "dialogue", "voice-over"],
+        "supported": False,
+        "manifest_route": None,
+        "reason": "No speech or text-to-speech engine is currently integrated.",
+    },
+    {
+        "audio_type": "external_audio_import",
+        "label": "external audio import",
+        "examples": ["licensed track", "browser-generated file", "recording"],
+        "supported": False,
+        "manifest_route": None,
+        "reason": "An import engine is planned but not currently implemented.",
+    },
+    {
+        "audio_type": "audio_to_audio_or_inpainting",
+        "label": "audio-to-audio or inpainting",
+        "examples": ["remix", "extend existing audio", "replace a region"],
+        "supported": False,
+        "manifest_route": None,
+        "reason": "The current model adapters support text-to-audio only.",
+    },
+)
+
 
 def engine_catalog_payload() -> dict[str, Any]:
     """Return the stable machine-readable engine selection contract."""
@@ -129,5 +228,7 @@ def engine_catalog_payload() -> dict[str, Any]:
             "For a short musical delivery, generate enough context, then put "
             "crop before fade in postprocess."
         ),
+        "supported_manifest_kinds": ["sfx", "music"],
+        "routes": list(ROUTING_GUIDE),
         "engines": list(ENGINE_CATALOG),
     }

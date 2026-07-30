@@ -27,6 +27,15 @@ class CliTests(unittest.TestCase):
         self.assertIn("crop before fade", help_text)
         self.assertIn("duration never chooses a model", help_text)
         self.assertIn("audio-lab engine list", help_text)
+        self.assertIn("Short clean/tonal SFX -> procedural", help_text)
+        self.assertIn(
+            "Prompt-driven non-tonal SFX -> stable-audio-3-small-sfx",
+            help_text,
+        )
+        self.assertIn(
+            "Preferred-quality music/reactions -> stable-audio-3-medium",
+            help_text,
+        )
 
     def test_format_is_valid_yaml(self) -> None:
         result, output = self.capture("--format")
@@ -66,6 +75,29 @@ class CliTests(unittest.TestCase):
         self.assertEqual(payload["selection_mode"], "explicit_manifest")
         self.assertFalse(payload["automatic_selection"])
         self.assertEqual(payload["selection_field"], "assets[].engine")
+        routes = {item["audio_type"]: item for item in payload["routes"]}
+        self.assertEqual(
+            routes["short_tonal_sfx"]["manifest_route"],
+            {
+                "kind": "sfx",
+                "engine": "procedural",
+                "preset": "victory_jingle",
+            },
+        )
+        self.assertEqual(
+            routes["short_non_tonal_sfx"]["manifest_route"]["engine"],
+            "stable-audio-3-small-sfx",
+        )
+        self.assertEqual(
+            routes["quality_music_or_musical_reaction"]["manifest_route"],
+            {
+                "kind": "music",
+                "engine": "stable-audio-3-medium",
+                "input": "prompt",
+            },
+        )
+        self.assertFalse(routes["speech_or_voice"]["supported"])
+        self.assertIsNone(routes["external_audio_import"]["manifest_route"])
         engines = {item["engine"]: item for item in payload["engines"]}
         self.assertEqual(
             engines["stable-audio-3-medium"]["model_id"],
@@ -92,6 +124,11 @@ class CliTests(unittest.TestCase):
         self.assertIn("stabilityai/stable-audio-3-small-sfx", output)
         self.assertIn("Preferred higher-quality music", output)
         self.assertIn("prompt guidance:", output)
+        self.assertIn(
+            "short tonal SFX: kind=sfx, engine=procedural, preset=victory_jingle",
+            output,
+        )
+        self.assertIn("speech or voice: not supported", output)
 
     def test_schema_is_valid_json_schema(self) -> None:
         result, output = self.capture("--schema")

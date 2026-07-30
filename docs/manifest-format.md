@@ -34,12 +34,18 @@ Use this routing rule:
 | Intended result | Engine |
 | --- | --- |
 | Clean deterministic UI tone or short tonal cue | `procedural` |
-| Prompt-driven non-tonal impact, crash, whoosh, texture, or ambience | `stable-audio-3-small-sfx` |
+| Short or long prompt-driven non-tonal impact, crash, whoosh, texture, or ambience | `stable-audio-3-small-sfx` |
+| Simple deterministic synthesized music loop | `procedural` with `game_loop` |
 | Lightweight background music or video bed | `stable-audio-3-small-music` |
 | Preferred-quality music or celebratory reaction | `stable-audio-3-medium` |
 
 After choosing an engine, use `--format` for complete YAML examples and
 `validate --json` before generation.
+
+Only `sfx` and `music` are supported manifest kinds today. Speech/voice,
+external-audio import, audio-to-audio, and inpainting have no manifest route
+yet; `engine list` reports these boundaries rather than silently substituting
+an unsuitable model.
 
 ## Top-level fields
 

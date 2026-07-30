@@ -39,8 +39,8 @@ this repository, its Python environment, or any model runtime.
 
 | Engine | Best for | Runtime |
 | --- | --- | --- |
-| `procedural` | Clean UI tones, victory jingles, impacts, whooshes, and simple loops | Included; deterministic and weight-free |
-| `stable-audio-3-small-sfx` | Prompt-driven crashes, impacts, transitions, textures, and ambience | Optional Apple Silicon MLX runtime |
+| `procedural` | Short clean/tonal UI cues, deterministic synthetic effects, and simple loops | Included; deterministic and weight-free |
+| `stable-audio-3-small-sfx` | Short or long prompt-driven non-tonal crashes, impacts, transitions, textures, and ambience | Optional Apple Silicon MLX runtime |
 | `stable-audio-3-small-music` | Game background music, longer victory cues, and video music beds | Optional Apple Silicon MLX runtime |
 | `stable-audio-3-medium` | Higher-quality music and celebratory reactions | Optional Apple Silicon MLX runtime |
 
@@ -50,6 +50,10 @@ short excerpt of generated music, create 10–15 seconds of musical context, the
 apply `crop` before `fade` in the manifest. Stable Audio 3 Medium is the
 preferred model-backed route when musical quality matters; Small-Music remains
 the lighter option.
+
+The current manifest routes only `sfx` and `music`. Speech/voice generation,
+external-audio import, audio-to-audio, and inpainting are not yet supported.
+Run `audio-lab engine list --json` for exact `kind` + `engine` routes.
 
 ## Requirements
 

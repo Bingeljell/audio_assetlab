@@ -1,6 +1,12 @@
 # Audio Asset Lab manifest version.
 # Engine selection is explicit in each asset; duration never chooses a model.
 # Run `audio-lab engine list` (or add `--json`) before choosing an engine.
+# Quick routing:
+# - short clean/tonal SFX -> kind: sfx + engine: procedural
+# - short/long non-tonal SFX -> kind: sfx + engine: stable-audio-3-small-sfx
+# - lightweight music -> kind: music + engine: stable-audio-3-small-music
+# - preferred-quality music/reactions -> kind: music + engine: stable-audio-3-medium
+# Speech, external import, audio-to-audio, and inpainting are not supported yet.
 version: 1
 
 # Stable, filesystem-safe project identifier.

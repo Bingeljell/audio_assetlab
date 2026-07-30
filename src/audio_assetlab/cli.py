@@ -15,7 +15,11 @@ from audio_assetlab.build import (
     ExportToolError,
     build_manifest,
 )
-from audio_assetlab.engine_catalog import ENGINE_CATALOG, engine_catalog_payload
+from audio_assetlab.engine_catalog import (
+    ENGINE_CATALOG,
+    ROUTING_GUIDE,
+    engine_catalog_payload,
+)
 from audio_assetlab.generate import OutputExistsError, generate_candidates
 from audio_assetlab.manifest import ManifestValidationError, load_manifest
 from audio_assetlab.stable_audio_runtime import (
@@ -40,7 +44,11 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
         epilog=(
             "Engine selection is explicit; duration never chooses a model.\n"
-            "  Run `audio-lab engine list` for routing guidance and exact model IDs.\n"
+            "  Short clean/tonal SFX -> procedural\n"
+            "  Prompt-driven non-tonal SFX -> stable-audio-3-small-sfx\n"
+            "  Lightweight music -> stable-audio-3-small-music\n"
+            "  Preferred-quality music/reactions -> stable-audio-3-medium\n"
+            "  Run `audio-lab engine list` for manifest routes and exact model IDs.\n"
             "\nShort-clip workflow:\n"
             "  Generate enough model duration for a coherent result, then apply\n"
             "  crop before fade in postprocess. Run --format for a complete example."
@@ -189,6 +197,17 @@ def _engine_list_command(*, as_json: bool) -> int:
 
     print("Engine selection: explicit in assets[].engine (never inferred from duration)")
     print()
+    print("Audio-type routing")
+    for route in ROUTING_GUIDE:
+        label = route["label"]
+        manifest_route = route["manifest_route"]
+        if not route["supported"]:
+            print(f"  {label}: not supported — {route['reason']}")
+            continue
+        fields = ", ".join(f"{key}={value}" for key, value in manifest_route.items())
+        print(f"  {label}: {fields}")
+    print()
+    print("Engine details")
     for item in ENGINE_CATALOG:
         print(item["engine"])
         print(f"  model: {item['model_id'] or 'none (built-in synthesis)'}")
