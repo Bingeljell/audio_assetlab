@@ -31,6 +31,9 @@ class CliTests(unittest.TestCase):
     def test_format_is_valid_yaml(self) -> None:
         result, output = self.capture("--format")
         self.assertEqual(result, 0)
+        self.assertIn("duration never chooses a model", output)
+        self.assertIn("audio-lab engine list", output)
+        self.assertIn("stabilityai/stable-audio-3-medium", output)
         manifest = yaml.safe_load(output)
         self.assertEqual(manifest["version"], 1)
         crop_operations = [
@@ -95,6 +98,9 @@ class CliTests(unittest.TestCase):
         schema = json.loads(output)
         self.assertEqual(result, 0)
         self.assertEqual(schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
+        engine_schema = schema["$defs"]["asset"]["properties"]["engine"]
+        self.assertIn("never selects an engine", engine_schema["description"])
+        self.assertIn("engine list --json", engine_schema["description"])
 
     def test_validate_json_is_machine_readable(self) -> None:
         result, output = self.capture(

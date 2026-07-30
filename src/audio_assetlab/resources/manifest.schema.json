@@ -69,6 +69,7 @@
           "enum": ["sfx", "music"]
         },
         "engine": {
+          "description": "Explicit generator choice. Duration validates and controls the selected engine; it never selects an engine. Run `audio-lab engine list --json` for routing, exact model IDs, limits, and setup.",
           "enum": [
             "procedural",
             "stable-audio-3-small-sfx",
@@ -88,6 +89,7 @@
           ]
         },
         "duration": {
+          "description": "Generation duration in seconds. For a short musical delivery, generate enough context and use crop before fade in postprocess.",
           "type": "number",
           "exclusiveMinimum": 0,
           "maximum": 600
@@ -108,9 +110,11 @@
           "type": "object"
         },
         "prompt": {
+          "description": "For model engines, describe the sound source or musical intent, character, structure, perspective, intended use, and timing requirements.",
           "type": "string"
         },
         "negative_prompt": {
+          "description": "Content to avoid, such as vocals, speech, music, ambience, harsh noise, or a slow intro.",
           "type": "string"
         },
         "license": {

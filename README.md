@@ -29,8 +29,9 @@ this repository, its Python environment, or any model runtime.
   records prompts, model revisions, processing, licenses, paths, and hashes.
 - **Safe project boundaries.** Model weights and runtimes stay local and out of
   Git; target repositories receive only delivery audio.
-- **Agent-friendly discovery.** `--help`, `--format`, and `--schema` expose the
-  workflow without requiring source-code inspection.
+- **Agent-friendly discovery.** `engine list --json`, `--format`, and
+  `--schema` expose model routing and the manifest contract without requiring
+  source-code inspection.
 - **Explicit output control.** Builds refuse to overwrite existing assets
   unless `--force` is deliberately supplied.
 
@@ -70,6 +71,8 @@ cd audio_assetlab
 uv sync
 
 uv run audio-lab --help
+uv run audio-lab engine list
+uv run audio-lab engine list --json
 uv run audio-lab --format
 uv run audio-lab --schema
 ```
@@ -135,6 +138,7 @@ assets:
 Start with the complete commented template rather than memorizing the format:
 
 ```console
+uv run audio-lab engine list --json
 uv run audio-lab --format > my-audio.yaml
 uv run audio-lab validate my-audio.yaml
 uv run audio-lab build my-audio.yaml
@@ -143,6 +147,7 @@ uv run audio-lab verify my-audio.yaml
 
 See [the manifest reference](docs/manifest-format.md) for all fields,
 procedural parameters, model controls, and post-processing operations.
+Engine selection is explicit in each asset; it is not inferred from duration.
 
 ## Use it from another repository
 
