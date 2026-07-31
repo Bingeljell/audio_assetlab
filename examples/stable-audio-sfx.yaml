@@ -17,8 +17,10 @@ assets:
       Single wooden game ball dropping onto a smooth wooden board,
       compact hollow impact, warm natural resonance, isolated studio recording
     negative_prompt: >
-      music, melody, speech, ambience, scraping, metallic ringing
-    duration: 1.0
+      music, melody, speech, ambience, scraping, metallic ringing, echo,
+      reverb, delay, room reflections, repeated impacts, harsh noise,
+      clipping, distortion
+    duration: 3
     seeds: [7101, 7102, 7103, 7104]
     variants_to_keep: 3
     license: Stability AI Community License

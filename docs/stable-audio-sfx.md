@@ -113,8 +113,10 @@ The first adapter will support text-to-audio only:
     Single wooden game ball dropping onto a smooth wooden board,
     compact hollow impact, warm natural resonance, isolated studio recording
   negative_prompt: >
-    music, melody, speech, ambience, scraping, metallic ringing
-  duration: 1.0
+    music, melody, speech, ambience, scraping, metallic ringing, echo,
+    reverb, delay, room reflections, repeated impacts, harsh noise,
+    clipping, distortion
+  duration: 3
   seeds: [7101, 7102, 7103, 7104]
   variants_to_keep: 3
   license: Stability AI Community License
@@ -162,6 +164,45 @@ Small-Music remains the lighter-weight alternative. Very short generated music
 stings remain prompt- and seed-dependent and should not be treated as a
 guaranteed replacement for procedural UI synthesis. See
 `docs/stable-audio-medium.md` for the controlled 5/10/15-second evaluation.
+
+## Validated short-SFX workflow
+
+A controlled duration matrix held prompt, seed, sampler settings, and
+post-processing constant across 3-, 4-, and 5-second generations for four
+non-tonal sound types:
+
+| Sound | 3 seconds | 4 seconds | 5 seconds |
+| --- | --- | --- | --- |
+| Dry swoosh | Usable; main action within about 1.5 seconds | Usable; main action within about 1.5 seconds | Degraded result |
+| Celebration, cheers, and confetti pop | Clean and useful | Echo/garbled artifacts | Echo/garbled artifacts |
+| Crowd booing | Clean and useful | Perceptual distortion | Perceptual distortion |
+| Single mild attack hit | One clean hit | One clean hit | Repeated hits |
+
+Eleven of the twelve untouched candidates had zero full-scale samples. The
+five-second attack candidate had only two. These failures were therefore
+perceptual model artifacts rather than ordinary waveform clipping, and
+automated verification could not detect them.
+
+For a prompt-driven, single-event or short-reaction SFX intended to deliver in
+approximately 1–4 seconds:
+
+1. Start Small-SFX with a 3-second generation and at least 3 seeds.
+2. Describe one event and request a dry or anechoic foreground recording when
+   spatial ambience is unwanted.
+3. Exclude echo, reverb, delay, room reflections, repeated events, harsh noise,
+   clipping, and distortion as appropriate.
+4. Audition every full candidate and reject weak seeds. Passing `verify` is
+   necessary but does not establish perceptual quality.
+5. Crop the useful action window, then apply a short entrance fade and a longer
+   exit fade.
+6. Try 4 seconds only when the 3-second candidates do not contain enough usable
+   action, and audition the result explicitly.
+7. Do not use 5 seconds merely to provide context for a short effect; the
+   controlled matrix showed echo, garble, degraded output, or repeated events.
+
+This is a starting policy rather than a manifest validation limit. Small-SFX
+continues to support longer ambience, textures, and environmental sound when
+the requested asset is genuinely long-form.
 
 ## Safety and reproducibility
 

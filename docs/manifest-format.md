@@ -91,6 +91,17 @@ to 120 seconds, and accepts `steps` (`1`–`16`), `cfg` (`0`–`10`), and `apg`
 generation; manifest validation does not download or load the model. Use it for
 non-tonal effects rather than short clean notes or victory jingles.
 
+For a single-event or short-reaction Small-SFX asset intended to deliver in
+approximately 1–4 seconds, begin with a 3-second generation and at least 3
+seeds. Audition the full candidates before adding a delivery crop, because
+`verify` detects technical problems but cannot recognize perceptual echo,
+repetition, or model garble. Request a dry or anechoic recording and exclude
+unwanted echo, reverb, delay, room reflections, repeated events, harsh noise,
+clipping, and distortion. Try 4 seconds only when 3 seconds provides
+insufficient usable action; do not default to 5 seconds merely to add context.
+See `docs/stable-audio-sfx.md` for the controlled duration matrix and complete
+selection workflow.
+
 Stable Audio 3 Small-Music uses the same controls and duration limit, requires
 `kind: music`, and shares the isolated MLX runtime. Model output is not assumed
 to form a seamless loop; use the `loop` post-processing operation and audition
