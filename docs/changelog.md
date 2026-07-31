@@ -35,6 +35,7 @@
 
 ### Changed
 
+- `src/audio_assetlab/engine_catalog.py`, `src/audio_assetlab/cli.py`, `src/audio_assetlab/resources/manifest-template.yaml`, `tests/test_cli.py`, `README.md`, `docs/manifest-format.md` — Organized the four concrete engines into three prominent manifest-authoring families so agents can map deterministic presets, prompt-driven SFX, and prompt-driven music to their required YAML fields.
 - `README.md`, `docs/manifest-format.md`, `src/audio_assetlab/engine_catalog.py`, `src/audio_assetlab/cli.py`, `src/audio_assetlab/resources/manifest-template.yaml`, `src/audio_assetlab/resources/manifest.schema.json`, `tests/test_cli.py` — Made explicit audio-type routing, model identities, prompt construction, duration behavior, unsupported boundaries, and exact manifest routes visible through help, human and JSON catalogs, template, and schema surfaces.
 - `AGENTS.md` — Required confirmation before browser-controlled work and established authenticated CLI or API access as the preferred equivalent when it is more efficient.
 - `README.md` — Rebuilt the public project guide with current engine capabilities, a weight-free quick start, manifest and cross-repository examples, model setup, licensing boundaries, architecture, and documentation links.

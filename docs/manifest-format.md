@@ -29,6 +29,18 @@ tone, a realistic crash, lightweight background music, or a higher-quality
 musical reaction. Duration only controls generation and validates the chosen
 engine's ceiling.
 
+Use one of three manifest-authoring families:
+
+| Family | What the asset must write | Use for |
+| --- | --- | --- |
+| Deterministic preset | `kind`, `engine: procedural`, `preset`, `duration`, `seeds` | Clean tonal cues, repeatable synthetic effects, simple loops |
+| Prompt-driven SFX | `kind: sfx`, `engine: stable-audio-3-small-sfx`, `prompt`, `duration`, `seeds` | Short or long non-tonal sound design |
+| Prompt-driven music | `kind: music`, `engine: stable-audio-3-medium`, `prompt`, `duration`, `seeds` | Preferred-quality music and musical reactions |
+
+For the music family, substitute `stable-audio-3-small-music` only when the
+lighter model footprint is more important than the preferred Medium quality
+route. Every asset also requires a unique `id`.
+
 Use this routing rule:
 
 | Intended result | Engine |

@@ -154,6 +154,77 @@ SHORT_SFX_WORKFLOW: dict[str, Any] = {
     },
 }
 
+AUTHORING_FAMILIES: tuple[dict[str, Any], ...] = (
+    {
+        "family": "deterministic_preset",
+        "label": "deterministic preset audio",
+        "choose_for": (
+            "Clean tonal UI cues, repeatable synthetic effects, and simple loops."
+        ),
+        "manifest_route": {
+            "engine": "procedural",
+            "input": "preset",
+            "kind": "sfx or music, depending on the preset",
+        },
+        "required_asset_fields": [
+            "id",
+            "kind",
+            "engine",
+            "preset",
+            "duration",
+            "seeds",
+        ],
+        "engine_options": ["procedural"],
+    },
+    {
+        "family": "prompt_driven_sfx",
+        "label": "prompt-driven short/non-tonal SFX",
+        "choose_for": (
+            "Impacts, crashes, swooshes, crowd reactions, ambience, and textures."
+        ),
+        "manifest_route": {
+            "kind": "sfx",
+            "engine": STABLE_AUDIO_SFX_ENGINE,
+            "input": "prompt",
+        },
+        "required_asset_fields": [
+            "id",
+            "kind",
+            "engine",
+            "prompt",
+            "duration",
+            "seeds",
+        ],
+        "engine_options": [STABLE_AUDIO_SFX_ENGINE],
+        "workflow": SHORT_SFX_WORKFLOW["id"],
+    },
+    {
+        "family": "prompt_driven_music",
+        "label": "prompt-driven music",
+        "choose_for": (
+            "Background music, musical reactions, game tracks, and video beds."
+        ),
+        "manifest_route": {
+            "kind": "music",
+            "default_engine": STABLE_AUDIO_MEDIUM_ENGINE,
+            "lightweight_engine": STABLE_AUDIO_MUSIC_ENGINE,
+            "input": "prompt",
+        },
+        "required_asset_fields": [
+            "id",
+            "kind",
+            "engine",
+            "prompt",
+            "duration",
+            "seeds",
+        ],
+        "engine_options": [
+            STABLE_AUDIO_MEDIUM_ENGINE,
+            STABLE_AUDIO_MUSIC_ENGINE,
+        ],
+    },
+)
+
 ROUTING_GUIDE: tuple[dict[str, Any], ...] = (
     {
         "audio_type": "short_tonal_sfx",
@@ -270,6 +341,7 @@ def engine_catalog_payload() -> dict[str, Any]:
             "crop before fade in postprocess."
         ),
         "short_sfx_workflow": SHORT_SFX_WORKFLOW,
+        "authoring_families": list(AUTHORING_FAMILIES),
         "supported_manifest_kinds": ["sfx", "music"],
         "routes": list(ROUTING_GUIDE),
         "engines": list(ENGINE_CATALOG),

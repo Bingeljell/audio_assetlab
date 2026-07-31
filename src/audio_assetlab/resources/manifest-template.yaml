@@ -1,11 +1,14 @@
 # Audio Asset Lab manifest version.
 # Engine selection is explicit in each asset; duration never chooses a model.
 # Run `audio-lab engine list` (or add `--json`) before choosing an engine.
-# Quick routing:
-# - short clean/tonal SFX -> kind: sfx + engine: procedural
-# - short/long non-tonal SFX -> kind: sfx + engine: stable-audio-3-small-sfx
-# - lightweight music -> kind: music + engine: stable-audio-3-small-music
-# - preferred-quality music/reactions -> kind: music + engine: stable-audio-3-medium
+# Three manifest-authoring families (every asset also needs id, duration, seeds):
+# 1. Deterministic preset audio:
+#    write kind + engine: procedural + preset
+# 2. Prompt-driven short/non-tonal SFX:
+#    write kind: sfx + engine: stable-audio-3-small-sfx + prompt
+# 3. Prompt-driven music:
+#    write kind: music + engine: stable-audio-3-medium + prompt
+#    choose stable-audio-3-small-music only when the lighter runtime matters
 # Speech, external import, audio-to-audio, and inpainting are not supported yet.
 version: 1
 

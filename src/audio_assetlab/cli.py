@@ -16,6 +16,7 @@ from audio_assetlab.build import (
     build_manifest,
 )
 from audio_assetlab.engine_catalog import (
+    AUTHORING_FAMILIES,
     ENGINE_CATALOG,
     ROUTING_GUIDE,
     SHORT_SFX_WORKFLOW,
@@ -44,11 +45,13 @@ def _build_parser() -> argparse.ArgumentParser:
             "Use --format for a YAML template or --schema for JSON Schema."
         ),
         epilog=(
+            "Three manifest-authoring families (all assets also need id, duration, seeds):\n"
+            "  1. Deterministic preset -> kind + engine=procedural + preset\n"
+            "  2. Short/non-tonal SFX -> kind=sfx + "
+            "engine=stable-audio-3-small-sfx + prompt\n"
+            "  3. Music -> kind=music + engine=stable-audio-3-medium + prompt\n"
+            "     Use stable-audio-3-small-music only for the lighter music runtime.\n"
             "Engine selection is explicit; duration never chooses a model.\n"
-            "  Short clean/tonal SFX -> procedural\n"
-            "  Prompt-driven non-tonal SFX -> stable-audio-3-small-sfx\n"
-            "  Lightweight music -> stable-audio-3-small-music\n"
-            "  Preferred-quality music/reactions -> stable-audio-3-medium\n"
             "  Run `audio-lab engine list` for manifest routes and exact model IDs.\n"
             "\nShort prompt-driven SFX workflow (intended delivery 1-4 seconds):\n"
             "  Start Small-SFX at 3 seconds with 3 seeds; audition every candidate.\n"
@@ -200,6 +203,15 @@ def _engine_list_command(*, as_json: bool) -> int:
         return 0
 
     print("Engine selection: explicit in assets[].engine (never inferred from duration)")
+    print()
+    print("Three manifest-authoring families")
+    for index, family in enumerate(AUTHORING_FAMILIES, start=1):
+        route = family["manifest_route"]
+        fields = ", ".join(f"{key}={value}" for key, value in route.items())
+        print(f"  {index}. {family['label']}: {fields}")
+        print(f"     choose for: {family['choose_for']}")
+        required = ", ".join(family["required_asset_fields"])
+        print(f"     required asset fields: {required}")
     print()
     print("Audio-type routing")
     for route in ROUTING_GUIDE:
