@@ -55,6 +55,18 @@ The current manifest routes only `sfx` and `music`. Speech/voice generation,
 external-audio import, audio-to-audio, and inpainting are not yet supported.
 Run `audio-lab engine list --json` for exact `kind` + `engine` routes.
 
+Agents should think in three manifest-authoring families: deterministic preset
+audio writes `engine: procedural` plus `preset`; prompt-driven non-tonal SFX
+writes `kind: sfx`, `engine: stable-audio-3-small-sfx`, and `prompt`; music
+writes `kind: music`, `engine: stable-audio-3-medium`, and `prompt`, using
+Small-Music only when its lighter runtime is preferred.
+
+For prompt-driven short non-tonal SFX, start Small-SFX with a 3-second
+generation and 3 seeds. Audition every candidate, crop the useful action, then
+fade. Use 4 seconds only when needed; do not default to 5 seconds for a short
+effect because controlled tests produced echo, garble, or repeated events that
+waveform verification could not detect.
+
 ## Requirements
 
 - Python 3.11 or newer

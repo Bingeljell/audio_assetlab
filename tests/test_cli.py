@@ -27,15 +27,19 @@ class CliTests(unittest.TestCase):
         self.assertIn("crop before fade", help_text)
         self.assertIn("duration never chooses a model", help_text)
         self.assertIn("audio-lab engine list", help_text)
-        self.assertIn("Short clean/tonal SFX -> procedural", help_text)
+        self.assertIn("Three manifest-authoring families", help_text)
+        self.assertIn("Deterministic preset -> kind + engine=procedural + preset", help_text)
         self.assertIn(
-            "Prompt-driven non-tonal SFX -> stable-audio-3-small-sfx",
+            "Short/non-tonal SFX -> kind=sfx + engine=stable-audio-3-small-sfx",
             help_text,
         )
         self.assertIn(
-            "Preferred-quality music/reactions -> stable-audio-3-medium",
+            "Music -> kind=music + engine=stable-audio-3-medium + prompt",
             help_text,
         )
+        self.assertIn("Start Small-SFX at 3 seconds with 3 seeds", help_text)
+        self.assertIn("do not default to 5 seconds", help_text)
+        self.assertIn("Verification cannot hear model artifacts", help_text)
 
     def test_format_is_valid_yaml(self) -> None:
         result, output = self.capture("--format")
@@ -43,6 +47,9 @@ class CliTests(unittest.TestCase):
         self.assertIn("duration never chooses a model", output)
         self.assertIn("audio-lab engine list", output)
         self.assertIn("stabilityai/stable-audio-3-medium", output)
+        self.assertIn("Three manifest-authoring families", output)
+        self.assertIn("engine: procedural + preset", output)
+        self.assertIn("engine: stable-audio-3-small-sfx + prompt", output)
         manifest = yaml.safe_load(output)
         self.assertEqual(manifest["version"], 1)
         crop_operations = [
@@ -59,6 +66,13 @@ class CliTests(unittest.TestCase):
             "stable-audio-3-medium",
             {asset["engine"] for asset in manifest["assets"]},
         )
+        impact = next(
+            asset for asset in manifest["assets"] if asset["id"] == "example-impact"
+        )
+        self.assertEqual(impact["duration"], 3)
+        self.assertEqual(len(impact["seeds"]), 3)
+        self.assertIn("echo", impact["negative_prompt"])
+        self.assertIn("repeated impacts", impact["negative_prompt"])
 
     def test_engine_status_help_lists_medium(self) -> None:
         output = io.StringIO()
@@ -75,6 +89,35 @@ class CliTests(unittest.TestCase):
         self.assertEqual(payload["selection_mode"], "explicit_manifest")
         self.assertFalse(payload["automatic_selection"])
         self.assertEqual(payload["selection_field"], "assets[].engine")
+        families = {
+            family["family"]: family for family in payload["authoring_families"]
+        }
+        self.assertEqual(set(families), {
+            "deterministic_preset",
+            "prompt_driven_sfx",
+            "prompt_driven_music",
+        })
+        self.assertEqual(
+            families["prompt_driven_sfx"]["manifest_route"],
+            {
+                "kind": "sfx",
+                "engine": "stable-audio-3-small-sfx",
+                "input": "prompt",
+            },
+        )
+        self.assertEqual(
+            families["prompt_driven_music"]["manifest_route"]["default_engine"],
+            "stable-audio-3-medium",
+        )
+        short_sfx = payload["short_sfx_workflow"]
+        self.assertEqual(short_sfx["initial_generation_duration_seconds"], 3)
+        self.assertEqual(short_sfx["conditional_generation_duration_seconds"], 4)
+        self.assertEqual(short_sfx["avoid_as_initial_duration_seconds"], 5)
+        self.assertEqual(short_sfx["recommended_seed_count"], 3)
+        self.assertIn(
+            "waveform verification cannot detect perceptual echo",
+            " ".join(short_sfx["selection_workflow"]).lower(),
+        )
         routes = {item["audio_type"]: item for item in payload["routes"]}
         self.assertEqual(
             routes["short_tonal_sfx"]["manifest_route"],
@@ -129,6 +172,10 @@ class CliTests(unittest.TestCase):
             output,
         )
         self.assertIn("speech or voice: not supported", output)
+        self.assertIn("start: 3 seconds, 3 seeds", output)
+        self.assertIn("verification cannot detect echo", output)
+        self.assertIn("Three manifest-authoring families", output)
+        self.assertIn("prompt-driven music", output)
 
     def test_schema_is_valid_json_schema(self) -> None:
         result, output = self.capture("--schema")

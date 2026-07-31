@@ -1,11 +1,14 @@
 # Audio Asset Lab manifest version.
 # Engine selection is explicit in each asset; duration never chooses a model.
 # Run `audio-lab engine list` (or add `--json`) before choosing an engine.
-# Quick routing:
-# - short clean/tonal SFX -> kind: sfx + engine: procedural
-# - short/long non-tonal SFX -> kind: sfx + engine: stable-audio-3-small-sfx
-# - lightweight music -> kind: music + engine: stable-audio-3-small-music
-# - preferred-quality music/reactions -> kind: music + engine: stable-audio-3-medium
+# Three manifest-authoring families (every asset also needs id, duration, seeds):
+# 1. Deterministic preset audio:
+#    write kind + engine: procedural + preset
+# 2. Prompt-driven short/non-tonal SFX:
+#    write kind: sfx + engine: stable-audio-3-small-sfx + prompt
+# 3. Prompt-driven music:
+#    write kind: music + engine: stable-audio-3-medium + prompt
+#    choose stable-audio-3-small-music only when the lighter runtime matters
 # Speech, external import, audio-to-audio, and inpainting are not supported yet.
 version: 1
 
@@ -60,14 +63,20 @@ assets:
   # Model: stabilityai/stable-audio-3-small-sfx
   # Best for non-tonal effects. Describe one event, its material/motion,
   # acoustic character, recording perspective, and unwanted content.
+  # For an intended 1-4 second delivery, start with a full 3 second generation
+  # and 3 seeds. Audition candidates, reject weak seeds, then add crop before
+  # fade. Use 4 seconds only when needed; do not default to 5 seconds.
   - id: example-impact
     kind: sfx
     engine: stable-audio-3-small-sfx
     prompt: >
       Single wooden game ball dropping onto a smooth wooden board,
       compact hollow impact, warm natural resonance, isolated studio recording
-    negative_prompt: music, melody, speech, ambience, scraping, metallic ringing
-    duration: 1.0
+    negative_prompt: >
+      music, melody, speech, ambience, scraping, metallic ringing, echo,
+      reverb, delay, room reflections, repeated impacts, harsh noise,
+      clipping, distortion
+    duration: 3
     seeds: [7101, 7102, 7103]
     variants_to_keep: 2
     license: Stability AI Community License

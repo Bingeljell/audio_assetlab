@@ -29,6 +29,18 @@ tone, a realistic crash, lightweight background music, or a higher-quality
 musical reaction. Duration only controls generation and validates the chosen
 engine's ceiling.
 
+Use one of three manifest-authoring families:
+
+| Family | What the asset must write | Use for |
+| --- | --- | --- |
+| Deterministic preset | `kind`, `engine: procedural`, `preset`, `duration`, `seeds` | Clean tonal cues, repeatable synthetic effects, simple loops |
+| Prompt-driven SFX | `kind: sfx`, `engine: stable-audio-3-small-sfx`, `prompt`, `duration`, `seeds` | Short or long non-tonal sound design |
+| Prompt-driven music | `kind: music`, `engine: stable-audio-3-medium`, `prompt`, `duration`, `seeds` | Preferred-quality music and musical reactions |
+
+For the music family, substitute `stable-audio-3-small-music` only when the
+lighter model footprint is more important than the preferred Medium quality
+route. Every asset also requires a unique `id`.
+
 Use this routing rule:
 
 | Intended result | Engine |
@@ -90,6 +102,17 @@ to 120 seconds, and accepts `steps` (`1`–`16`), `cfg` (`0`–`10`), and `apg`
 (`0`–`1`) in `params`. The separate MLX runtime must be installed before
 generation; manifest validation does not download or load the model. Use it for
 non-tonal effects rather than short clean notes or victory jingles.
+
+For a single-event or short-reaction Small-SFX asset intended to deliver in
+approximately 1–4 seconds, begin with a 3-second generation and at least 3
+seeds. Audition the full candidates before adding a delivery crop, because
+`verify` detects technical problems but cannot recognize perceptual echo,
+repetition, or model garble. Request a dry or anechoic recording and exclude
+unwanted echo, reverb, delay, room reflections, repeated events, harsh noise,
+clipping, and distortion. Try 4 seconds only when 3 seconds provides
+insufficient usable action; do not default to 5 seconds merely to add context.
+See `docs/stable-audio-sfx.md` for the controlled duration matrix and complete
+selection workflow.
 
 Stable Audio 3 Small-Music uses the same controls and duration limit, requires
 `kind: music`, and shares the isolated MLX runtime. Model output is not assumed
