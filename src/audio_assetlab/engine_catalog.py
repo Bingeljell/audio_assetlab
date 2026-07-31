@@ -114,6 +114,46 @@ ENGINE_CATALOG: tuple[dict[str, Any], ...] = (
     },
 )
 
+SHORT_SFX_WORKFLOW: dict[str, Any] = {
+    "id": "short_prompt_driven_sfx",
+    "scope": (
+        "Non-tonal, prompt-driven single events or reactions intended to deliver "
+        "in approximately 1 to 4 seconds."
+    ),
+    "engine": STABLE_AUDIO_SFX_ENGINE,
+    "initial_generation_duration_seconds": 3,
+    "conditional_generation_duration_seconds": 4,
+    "avoid_as_initial_duration_seconds": 5,
+    "recommended_seed_count": 3,
+    "prompt_requirements": [
+        "Describe one event, source, material or motion, character, and perspective.",
+        "For a clean UI asset, request a dry or anechoic foreground recording.",
+        "Exclude echo, reverb, delay, room reflections, repeated events, harsh noise, clipping, and distortion when unwanted.",
+    ],
+    "selection_workflow": [
+        "Generate full three-second candidates before deciding the delivery crop.",
+        "Audition every candidate; waveform verification cannot detect perceptual echo, repetition, or model garble.",
+        "Reject weak seeds rather than trying to repair embedded artifacts.",
+        "Crop the useful action window, then apply a short entrance fade and a longer exit fade.",
+        "Try four seconds only when three seconds does not provide enough usable action, and audition it explicitly.",
+        "Do not use five seconds merely to add context to a short effect; controlled tests produced echo, garble, or repeated events.",
+    ],
+    "evidence": {
+        "tested_durations_seconds": [3, 4, 5],
+        "tested_sound_types": [
+            "swoosh",
+            "celebration with crowd and confetti pop",
+            "crowd booing",
+            "single mild attack hit",
+        ],
+        "summary": (
+            "Three seconds was consistently useful. Four seconds remained useful "
+            "for the swoosh and single hit but degraded crowd reactions. Five "
+            "seconds introduced artifacts or repeated events across the matrix."
+        ),
+    },
+}
+
 ROUTING_GUIDE: tuple[dict[str, Any], ...] = (
     {
         "audio_type": "short_tonal_sfx",
@@ -137,6 +177,7 @@ ROUTING_GUIDE: tuple[dict[str, Any], ...] = (
             "engine": STABLE_AUDIO_SFX_ENGINE,
             "input": "prompt",
         },
+        "workflow": SHORT_SFX_WORKFLOW["id"],
         "reason": "Small-SFX is the prompt-driven sound-design model.",
     },
     {
@@ -228,6 +269,7 @@ def engine_catalog_payload() -> dict[str, Any]:
             "For a short musical delivery, generate enough context, then put "
             "crop before fade in postprocess."
         ),
+        "short_sfx_workflow": SHORT_SFX_WORKFLOW,
         "supported_manifest_kinds": ["sfx", "music"],
         "routes": list(ROUTING_GUIDE),
         "engines": list(ENGINE_CATALOG),

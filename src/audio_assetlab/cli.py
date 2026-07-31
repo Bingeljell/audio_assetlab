@@ -18,6 +18,7 @@ from audio_assetlab.build import (
 from audio_assetlab.engine_catalog import (
     ENGINE_CATALOG,
     ROUTING_GUIDE,
+    SHORT_SFX_WORKFLOW,
     engine_catalog_payload,
 )
 from audio_assetlab.generate import OutputExistsError, generate_candidates
@@ -49,9 +50,12 @@ def _build_parser() -> argparse.ArgumentParser:
             "  Lightweight music -> stable-audio-3-small-music\n"
             "  Preferred-quality music/reactions -> stable-audio-3-medium\n"
             "  Run `audio-lab engine list` for manifest routes and exact model IDs.\n"
-            "\nShort-clip workflow:\n"
-            "  Generate enough model duration for a coherent result, then apply\n"
-            "  crop before fade in postprocess. Run --format for a complete example."
+            "\nShort prompt-driven SFX workflow (intended delivery 1-4 seconds):\n"
+            "  Start Small-SFX at 3 seconds with 3 seeds; audition every candidate.\n"
+            "  Use 4 seconds only when needed; do not default to 5 seconds.\n"
+            "  Crop the useful action, then fade. Verification cannot hear model artifacts.\n"
+            "\nShort music workflow:\n"
+            "  Generate enough musical context, then apply crop before fade."
         ),
     )
     parser.add_argument(
@@ -206,6 +210,25 @@ def _engine_list_command(*, as_json: bool) -> int:
             continue
         fields = ", ".join(f"{key}={value}" for key, value in manifest_route.items())
         print(f"  {label}: {fields}")
+    print()
+    print("Short prompt-driven SFX workflow")
+    print(
+        "  start: "
+        f"{SHORT_SFX_WORKFLOW['initial_generation_duration_seconds']} seconds, "
+        f"{SHORT_SFX_WORKFLOW['recommended_seed_count']} seeds"
+    )
+    print(
+        "  conditional: try "
+        f"{SHORT_SFX_WORKFLOW['conditional_generation_duration_seconds']} seconds "
+        "only when needed and audition it"
+    )
+    print(
+        "  avoid: do not default to "
+        f"{SHORT_SFX_WORKFLOW['avoid_as_initial_duration_seconds']} seconds for "
+        "a short effect"
+    )
+    print("  finish: audition, reject weak seeds, crop useful action, then fade")
+    print("  warning: verification cannot detect echo, repetition, or model garble")
     print()
     print("Engine details")
     for item in ENGINE_CATALOG:
