@@ -108,3 +108,27 @@ same CFG. Compare both with `a` to determine whether enabling stronger guidance
 is itself helpful or harmful. A negative prompt earns a place in the agent's
 default workflow only if `c` beats `b` across seeds without losing to the
 clean `cfg: 1.0` baseline.
+
+## Small-SFX result
+
+Manual audition rejected all nine Small-SFX comparison masters as smooth
+swooshes. `swoosh-eval-a` seed `54101` was the closest match, but it contained
+a thud resembling one book hitting another. That candidate was the plain
+`cfg: 1.0` baseline with no negative prompt. Neither stronger-guidance
+condition improved the result, so the focused anti-tonal negative prompt again
+provided no practical value.
+
+The thud suggests that `sheet of paper` and `soft crisp onset` anchored a
+physical-object transient rather than the desired continuous air motion.
+`examples/swoosh-thud-negative-prompt-evaluation.yaml` removes both phrases
+and runs a deliberately small one-seed probe:
+
+- `smooth-eval-a`: revised positive prompt at `cfg: 1.0`
+- `smooth-eval-b`: revised positive prompt at `cfg: 1.5`, no negative prompt
+- `smooth-eval-c`: revised positive prompt at `cfg: 1.5`, focused anti-thud
+  negative prompt
+
+Compare `b` with `c` to isolate the anti-thud negative prompt at a lower
+guidance strength. Compare both with `a` to check whether enabling CFG remains
+counterproductive. Expand to more seeds only if this probe contains a usable
+smooth swoosh.
