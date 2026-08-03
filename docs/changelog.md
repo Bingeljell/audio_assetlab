@@ -4,6 +4,7 @@
 
 ### Added
 
+- `examples/simple-swoosh-1s.yaml`, `docs/negative-prompt-evaluation.md` — Added a seed-matched one-second follow-up after the minimal two-second swooshes passed manual audition.
 - `examples/simple-swoosh-2s.yaml`, `docs/negative-prompt-evaluation.md` — Added a seed-matched two-second follow-up after the minimal prompt produced the first consistently swoosh-like three-second candidates.
 - `examples/simple-swoosh.yaml` — Added a minimal one-sentence, no-negative-prompt Small-SFX probe to test whether simpler prompting outperforms accumulated descriptive constraints.
 - `examples/swoosh-thud-negative-prompt-evaluation.yaml`, `docs/negative-prompt-evaluation.md` — Added a one-seed low-CFG probe that removes collision-prone positive language and isolates a focused anti-thud negative prompt after the initial Small-SFX matrix failed audition.

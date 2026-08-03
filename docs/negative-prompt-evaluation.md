@@ -145,3 +145,8 @@ default starting workflow.
 `examples/simple-swoosh-2s.yaml` keeps the prompt, seeds, model, and sampler
 settings fixed while reducing only the generated duration from three seconds
 to two.
+
+Manual audition accepted the two-second candidates as very good. The next
+probe, `examples/simple-swoosh-1s.yaml`, again keeps every input fixed except
+duration to find whether the model can preserve the smooth character in a
+one-second effect.
