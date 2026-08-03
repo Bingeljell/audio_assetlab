@@ -4,6 +4,7 @@
 
 ### Added
 
+- `examples/swoosh-negative-prompt-evaluation.yaml`, `docs/negative-prompt-evaluation.md` — Added a Small-SFX follow-up that separates CFG strength from the marginal value of a focused anti-tonal negative prompt after every Medium condition failed perceptual audition.
 - `examples/negative-prompt-evaluation.yaml`, `docs/negative-prompt-evaluation.md` — Added reproducible identity controls and a blinded, seed-matched evaluation of broad and targeted negative prompts for the reported bell-like transition failure.
 - `README.md`, `docs/manifest-format.md`, `docs/stable-audio-sfx.md`, `examples/stable-audio-sfx.yaml` — Documented the controlled 3/4/5-second Small-SFX matrix, its perceptual findings, the three-second starting policy, and an aligned repository example.
 - `src/audio_assetlab/engine_catalog.py`, `src/audio_assetlab/cli.py`, `src/audio_assetlab/resources/manifest-template.yaml`, `tests/test_cli.py` — Added an agent-discoverable short-effect workflow covering duration, seed count, dry prompting, perceptual audition, candidate rejection, cropping, fading, and the limits of automated verification.

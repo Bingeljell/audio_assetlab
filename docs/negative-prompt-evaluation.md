@@ -75,10 +75,36 @@ Read only after scoring:
 - `np-control-d`: no negative prompt at `cfg: 1.0`
 - `np-control-e`: original negative prompt at `cfg: 1.0`
 
-## Follow-up model-routing test
+## Medium result
 
-If all three CFG conditions remain bell-like or otherwise musical, repeat the
-best prompt condition with `kind: sfx`, `engine: stable-audio-3-small-sfx`, and
-a three-second generation. That is a separate test: changing the engine and
-duration in this matrix would make it impossible to attribute any improvement
-to negative prompting.
+Manual audition on 2026-08-03 rejected all nine CFG comparison masters. Every
+condition produced bell- or organ-like sounds, and none produced a swoosh. The
+original broad negative prompt and the focused anti-bell prompt therefore
+provided no practical value in this Medium setup. This result does not show
+that negative prompts are universally ineffective; it shows that neither
+negative prompt could overcome the music model's prior for this non-tonal SFX
+request.
+
+The identity controls were also byte-identical at both the raw candidate and
+processed master stages. That confirms empirically that the original negative
+prompt had no influence at `cfg: 1.0`.
+
+## Small-SFX follow-up
+
+`examples/swoosh-negative-prompt-evaluation.yaml` moves the request to
+`stable-audio-3-small-sfx`, uses the validated three-second starting duration,
+and replaces abstract editorial language with a concrete, unpitched Foley
+description. Stereo output preserves the requested lateral sense of motion;
+downmixing can be evaluated after selecting a useful condition.
+
+The three seed-matched conditions separate guidance from negative prompting:
+
+- `swoosh-eval-a`: `cfg: 1.0`, no negative prompt
+- `swoosh-eval-b`: `cfg: 3.0`, no negative prompt
+- `swoosh-eval-c`: `cfg: 3.0`, focused anti-tonal negative prompt
+
+Compare `b` with `c` to measure the negative prompt's marginal value at the
+same CFG. Compare both with `a` to determine whether enabling stronger guidance
+is itself helpful or harmful. A negative prompt earns a place in the agent's
+default workflow only if `c` beats `b` across seeds without losing to the
+clean `cfg: 1.0` baseline.
