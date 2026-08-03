@@ -4,6 +4,7 @@
 
 ### Added
 
+- `examples/negative-prompt-evaluation.yaml`, `docs/negative-prompt-evaluation.md` — Added reproducible identity controls and a blinded, seed-matched evaluation of broad and targeted negative prompts for the reported bell-like transition failure.
 - `README.md`, `docs/manifest-format.md`, `docs/stable-audio-sfx.md`, `examples/stable-audio-sfx.yaml` — Documented the controlled 3/4/5-second Small-SFX matrix, its perceptual findings, the three-second starting policy, and an aligned repository example.
 - `src/audio_assetlab/engine_catalog.py`, `src/audio_assetlab/cli.py`, `src/audio_assetlab/resources/manifest-template.yaml`, `tests/test_cli.py` — Added an agent-discoverable short-effect workflow covering duration, seed count, dry prompting, perceptual audition, candidate rejection, cropping, fading, and the limits of automated verification.
 - `src/audio_assetlab/engine_catalog.py`, `src/audio_assetlab/cli.py`, `tests/test_cli.py` — Added human-readable and JSON `audio-lab engine list` discovery with explicit routing, exact model IDs, use boundaries, duration limits, manifest inputs, defaults, setup requirements, and licenses.
