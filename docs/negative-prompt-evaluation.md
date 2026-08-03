@@ -132,3 +132,16 @@ Compare `b` with `c` to isolate the anti-thud negative prompt at a lower
 guidance strength. Compare both with `a` to check whether enabling CFG remains
 counterproductive. Expand to more seeds only if this probe contains a usable
 smooth swoosh.
+
+## Simple-prompt result
+
+The follow-up reduced the entire prompt to `A smooth airy whoosh sound effect.`
+with `cfg: 1.0` and no negative prompt. Manual audition found all three seeds
+substantially more swoosh-like than every longer prompt, although the
+three-second effects were longer than desired. This is the strongest result in
+the evaluation and supports short literal prompts plus seed selection as the
+default starting workflow.
+
+`examples/simple-swoosh-2s.yaml` keeps the prompt, seeds, model, and sampler
+settings fixed while reducing only the generated duration from three seconds
+to two.
