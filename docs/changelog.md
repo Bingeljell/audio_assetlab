@@ -4,6 +4,7 @@
 
 ### Added
 
+- `examples/simple-swoosh.yaml` — Added a minimal one-sentence, no-negative-prompt Small-SFX probe to test whether simpler prompting outperforms accumulated descriptive constraints.
 - `examples/swoosh-thud-negative-prompt-evaluation.yaml`, `docs/negative-prompt-evaluation.md` — Added a one-seed low-CFG probe that removes collision-prone positive language and isolates a focused anti-thud negative prompt after the initial Small-SFX matrix failed audition.
 - `examples/swoosh-negative-prompt-evaluation.yaml`, `docs/negative-prompt-evaluation.md` — Added a Small-SFX follow-up that separates CFG strength from the marginal value of a focused anti-tonal negative prompt after every Medium condition failed perceptual audition.
 - `examples/negative-prompt-evaluation.yaml`, `docs/negative-prompt-evaluation.md` — Added reproducible identity controls and a blinded, seed-matched evaluation of broad and targeted negative prompts for the reported bell-like transition failure.
