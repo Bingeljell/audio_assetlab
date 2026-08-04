@@ -16,6 +16,7 @@ from audio_assetlab.build import (
     build_manifest,
 )
 from audio_assetlab.engine_catalog import (
+    AGENT_RULES,
     AUTHORING_FAMILIES,
     ENGINE_CATALOG,
     ROUTING_GUIDE,
@@ -47,16 +48,21 @@ def _build_parser() -> argparse.ArgumentParser:
         epilog=(
             "Three manifest-authoring families (all assets also need id, duration, seeds):\n"
             "  1. Deterministic preset -> kind + engine=procedural + preset\n"
+            "     Individual cues only. Never assemble a music track from SFX presets.\n"
+            "     game_loop is only an explicitly requested basic synthetic loop.\n"
             "  2. Short/non-tonal SFX -> kind=sfx + "
             "engine=stable-audio-3-small-sfx + prompt\n"
             "  3. Music -> kind=music + engine=stable-audio-3-medium + prompt\n"
             "     Use stable-audio-3-small-music only for the lighter music runtime.\n"
+            "     Songs, scores, background tracks, and video beds always use a music model.\n"
             "Engine selection is explicit; duration never chooses a model.\n"
             "  Run `audio-lab engine list` for manifest routes and exact model IDs.\n"
             "\nShort prompt-driven SFX workflow (intended delivery 1-4 seconds):\n"
-            "  Start Small-SFX at 3 seconds with 3 seeds; audition every candidate.\n"
-            "  Use 4 seconds only when needed; do not default to 5 seconds.\n"
-            "  Crop the useful action, then fade. Verification cannot hear model artifacts.\n"
+            "  Start with one short literal sentence and at least 3 seeds.\n"
+            "  For a 1-3 second target, generate the intended duration first.\n"
+            "  Add one detail only after audition identifies a failure.\n"
+            "  negative_prompt is ignored at cfg=1.0; omit it by default.\n"
+            "  Verification cannot hear model artifacts.\n"
             "\nShort music workflow:\n"
             "  Generate enough musical context, then apply crop before fade."
         ),
@@ -91,7 +97,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     generate_parser = subparsers.add_parser(
         "generate",
-        help="generate deterministic WAV candidates without post-processing",
+        help="generate reproducible seeded WAV candidates without post-processing",
     )
     generate_parser.add_argument("manifest", type=Path, help="path to a YAML manifest")
     generate_parser.add_argument(
@@ -204,6 +210,10 @@ def _engine_list_command(*, as_json: bool) -> int:
 
     print("Engine selection: explicit in assets[].engine (never inferred from duration)")
     print()
+    print("Agent rules")
+    for label, rule in AGENT_RULES.items():
+        print(f"  {label}: {rule}")
+    print()
     print("Three manifest-authoring families")
     for index, family in enumerate(AUTHORING_FAMILIES, start=1):
         route = family["manifest_route"]
@@ -225,9 +235,8 @@ def _engine_list_command(*, as_json: bool) -> int:
     print()
     print("Short prompt-driven SFX workflow")
     print(
-        "  start: "
-        f"{SHORT_SFX_WORKFLOW['initial_generation_duration_seconds']} seconds, "
-        f"{SHORT_SFX_WORKFLOW['recommended_seed_count']} seeds"
+        "  start: intended 1-3 second duration, "
+        f"{SHORT_SFX_WORKFLOW['recommended_seed_count']} seeds, one literal sentence"
     )
     print(
         "  conditional: try "
@@ -239,7 +248,8 @@ def _engine_list_command(*, as_json: bool) -> int:
         f"{SHORT_SFX_WORKFLOW['avoid_as_initial_duration_seconds']} seconds for "
         "a short effect"
     )
-    print("  finish: audition, reject weak seeds, crop useful action, then fade")
+    print("  iterate: audition, reject weak seeds, then change one input at a time")
+    print("  negative prompt: ignored at cfg=1.0; omit it by default")
     print("  warning: verification cannot detect echo, repetition, or model garble")
     print()
     print("Engine details")
@@ -250,6 +260,8 @@ def _engine_list_command(*, as_json: bool) -> int:
         print(f"  choose for: {item['best_for']}")
         print(f"  avoid for: {item['avoid_for']}")
         print(f"  duration: greater than 0, up to {item['max_duration_seconds']} seconds")
+        if item["duration_guidance"]:
+            print(f"  duration guidance: {item['duration_guidance']}")
         print(f"  manifest input: {item['manifest_input']}")
         if item["prompt_guidance"]:
             print(f"  prompt guidance: {item['prompt_guidance']}")

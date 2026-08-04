@@ -1,0 +1,76 @@
+version: 1
+
+project: aether-negative-prompt-evaluation-v1
+
+defaults:
+  sample_rate: 48000
+  channels: mono
+  master_format: wav
+  exports:
+    - wav
+
+assets:
+  # Blinded A/B/C comparison. The condition key is documented in
+  # docs/negative-prompt-evaluation.md; audition and score before reading it.
+  - id: np-eval-a
+    kind: music
+    engine: stable-audio-3-medium
+    prompt: &positive_prompt >
+      One polished isolated three-second editorial motion-design transition
+      sound, a clean airy paper-and-air swipe with a crisp but soft leading
+      transient, smooth rising lift, fast lateral movement, controlled warm
+      tail, premium high-fidelity studio design, sleek and precise, no musical
+      rhythm, no beat, no melody, no impact burst, no explosion, no grit
+    negative_prompt: &original_negative_prompt >
+      vocals, speech, narration, drums, percussion, beat, bassline, melody,
+      chord progression, music loop, metallic resonance, granular artifacts,
+      buzzing, garbling, crackle, scraping, distortion, clipping, harsh noise,
+      impact, burst, explosion, abrupt stop, repeated events, room ambience
+    duration: 6
+    seeds: [54101, 54102, 54103]
+    variants_to_keep: 3
+    license: Stability AI Community License
+    params:
+      steps: 8
+      cfg: 3.0
+      apg: 1.0
+    postprocess: &postprocess
+      - op: crop
+        start_seconds: 0.7
+        duration_seconds: 3
+      - op: fade
+        in_ms: 20
+        out_ms: 560
+      - op: peak_normalize
+        peak_db: -6
+
+  - id: np-eval-b
+    kind: music
+    engine: stable-audio-3-medium
+    prompt: *positive_prompt
+    duration: 6
+    seeds: [54101, 54102, 54103]
+    variants_to_keep: 3
+    license: Stability AI Community License
+    params:
+      steps: 8
+      cfg: 3.0
+      apg: 1.0
+    postprocess: *postprocess
+
+  - id: np-eval-c
+    kind: music
+    engine: stable-audio-3-medium
+    prompt: *positive_prompt
+    negative_prompt: >
+      bell, chime, glockenspiel, xylophone, celesta, glass ping, metallic ring,
+      tonal ringing, pitched resonance, shimmering note, musical tone
+    duration: 6
+    seeds: [54101, 54102, 54103]
+    variants_to_keep: 3
+    license: Stability AI Community License
+    params:
+      steps: 8
+      cfg: 3.0
+      apg: 1.0
+    postprocess: *postprocess

@@ -33,7 +33,7 @@ Use one of three manifest-authoring families:
 
 | Family | What the asset must write | Use for |
 | --- | --- | --- |
-| Deterministic preset | `kind`, `engine: procedural`, `preset`, `duration`, `seeds` | Clean tonal cues, repeatable synthetic effects, simple loops |
+| Deterministic preset | `kind`, `engine: procedural`, `preset`, `duration`, `seeds` | Individual clean cues and explicitly requested basic synthetic loops—not songs, scores, or background tracks |
 | Prompt-driven SFX | `kind: sfx`, `engine: stable-audio-3-small-sfx`, `prompt`, `duration`, `seeds` | Short or long non-tonal sound design |
 | Prompt-driven music | `kind: music`, `engine: stable-audio-3-medium`, `prompt`, `duration`, `seeds` | Preferred-quality music and musical reactions |
 
@@ -50,6 +50,11 @@ Use this routing rule:
 | Simple deterministic synthesized music loop | `procedural` with `game_loop` |
 | Lightweight background music or video bed | `stable-audio-3-small-music` |
 | Preferred-quality music or celebratory reaction | `stable-audio-3-medium` |
+
+For a song, score, background track, game track, or video music bed, use a
+prompt-driven music engine. Never assemble a music track from procedural SFX
+presets. `game_loop` is one fixed basic synthetic recipe and should be selected
+only when that exact deterministic result is explicitly wanted.
 
 After choosing an engine, use `--format` for complete YAML examples and
 `validate --json` before generation.
@@ -90,12 +95,15 @@ an unsuitable model.
 | `variants_to_keep` | No | Candidate count retained as masters; defaults to `1`. |
 | `params` | No | Preset-specific synthesis controls. |
 | `prompt` | For AI engines | Positive text prompt retained in provenance. |
-| `negative_prompt` | No | Undesired content retained in provenance. |
+| `negative_prompt` | No | Optional CFG comparison input; ignored at `cfg: 1.0`, so manifests reject that combination. |
 | `license` | No | Asset license or `NOASSERTION` when undecided. |
 | `postprocess` | No | Ordered processing operations. |
 
 Initial procedural presets are `ball_impact`, `beep`, `error_buzz`,
 `success`, `victory_jingle`, `whoosh`, and `game_loop`.
+`game_loop` requires `kind: music` and may run up to 600 seconds. Every other
+procedural preset requires `kind: sfx`, rejects prompt fields, and is capped at
+10 seconds so a cue recipe cannot be silently treated as a music track.
 
 Stable Audio 3 Small-SFX requires a non-empty `prompt`, supports durations up
 to 120 seconds, and accepts `steps` (`1`–`16`), `cfg` (`0`–`10`), and `apg`
@@ -104,15 +112,15 @@ generation; manifest validation does not download or load the model. Use it for
 non-tonal effects rather than short clean notes or victory jingles.
 
 For a single-event or short-reaction Small-SFX asset intended to deliver in
-approximately 1–4 seconds, begin with a 3-second generation and at least 3
-seeds. Audition the full candidates before adding a delivery crop, because
-`verify` detects technical problems but cannot recognize perceptual echo,
-repetition, or model garble. Request a dry or anechoic recording and exclude
-unwanted echo, reverb, delay, room reflections, repeated events, harsh noise,
-clipping, and distortion. Try 4 seconds only when 3 seconds provides
-insufficient usable action; do not default to 5 seconds merely to add context.
-See `docs/stable-audio-sfx.md` for the controlled duration matrix and complete
-selection workflow.
+approximately 1–4 seconds, start with one short literal sentence, at least 3
+seeds, and the intended duration when it is 1–3 seconds. Audition before adding
+detail: `verify` detects technical problems but cannot recognize perceptual
+echo, repetition, model garble, or a semantic mismatch. Change one input at a
+time and add one detail only to correct a heard failure. A negative prompt has
+no effect at `cfg: 1.0`; use it only in a seed-matched comparison at another
+CFG. Try 4 seconds only when the intended duration provides insufficient usable
+action, and do not default to 5 seconds merely to add context. See
+`docs/stable-audio-sfx.md` for the controlled results and complete workflow.
 
 Stable Audio 3 Small-Music uses the same controls and duration limit, requires
 `kind: music`, and shares the isolated MLX runtime. Model output is not assumed

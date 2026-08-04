@@ -1,0 +1,64 @@
+version: 1
+
+project: swoosh-thud-negative-prompt-evaluation-v1
+
+defaults:
+  sample_rate: 48000
+  channels: stereo
+  master_format: wav
+  exports:
+    - wav
+
+assets:
+  # Small one-seed probe: first remove collision-prone positive language, then
+  # measure whether a low-strength anti-thud negative prompt adds value.
+  - id: smooth-eval-a
+    kind: sfx
+    engine: stable-audio-3-small-sfx
+    prompt: &positive_prompt >
+      One smooth continuous airy whoosh moving quickly from left to right,
+      soft diffuse broadband noise sweep, gradual rise in energy, fluid
+      uninterrupted motion, gentle clean decay, abstract studio transition
+      sound
+    duration: 3
+    seeds: [54101]
+    variants_to_keep: 1
+    license: Stability AI Community License
+    params:
+      steps: 8
+      cfg: 1.0
+      apg: 1.0
+    postprocess: &postprocess
+      - op: peak_normalize
+        peak_db: -6
+
+  - id: smooth-eval-b
+    kind: sfx
+    engine: stable-audio-3-small-sfx
+    prompt: *positive_prompt
+    duration: 3
+    seeds: [54101]
+    variants_to_keep: 1
+    license: Stability AI Community License
+    params:
+      steps: 8
+      cfg: 1.5
+      apg: 1.0
+    postprocess: *postprocess
+
+  - id: smooth-eval-c
+    kind: sfx
+    engine: stable-audio-3-small-sfx
+    prompt: *positive_prompt
+    negative_prompt: >
+      thud, impact, hit, knock, slam, bump, book, page slap, object collision,
+      low-frequency transient, percussive attack
+    duration: 3
+    seeds: [54101]
+    variants_to_keep: 1
+    license: Stability AI Community License
+    params:
+      steps: 8
+      cfg: 1.5
+      apg: 1.0
+    postprocess: *postprocess

@@ -1,0 +1,27 @@
+version: 1
+
+project: simple-swoosh-2s-v1
+
+defaults:
+  sample_rate: 48000
+  channels: stereo
+  master_format: wav
+  exports:
+    - wav
+
+assets:
+  - id: simple-swoosh-2s
+    kind: sfx
+    engine: stable-audio-3-small-sfx
+    prompt: A smooth airy whoosh sound effect.
+    duration: 2
+    seeds: [54101, 54102, 54103]
+    variants_to_keep: 3
+    license: Stability AI Community License
+    params:
+      steps: 8
+      cfg: 1.0
+      apg: 1.0
+    postprocess:
+      - op: peak_normalize
+        peak_db: -6

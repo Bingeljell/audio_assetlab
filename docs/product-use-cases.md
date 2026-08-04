@@ -28,6 +28,12 @@ not be introduced as a silent fallback.
 | Higher-quality music and celebratory reactions | `stable-audio-3-medium` | Improved musical structure and phrasing, up to 380 seconds |
 | Audio made in a browser or obtained elsewhere | Future `import` engine | Normalized, mastered, licensed asset |
 
+Procedural presets are fixed recipes for individual cues. They must not be
+combined as a substitute for a song, score, background track, game track, or
+video music bed. Use a prompt-driven music engine for those requests. Select
+the procedural `game_loop` only when the user explicitly wants its basic
+deterministic synthetic-loop character.
+
 Stable Audio 3 Small-SFX and Small-Music use the same T5Gemma text encoder and
 SAME-S decoder. Installing both therefore requires two task-specific diffusion
 weights but only one copy of the shared components:

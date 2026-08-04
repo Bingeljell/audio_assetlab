@@ -66,6 +66,7 @@
           "$ref": "#/$defs/identifier"
         },
         "kind": {
+          "description": "Intent category. Use music only for a music model or the explicitly requested procedural game_loop; all other procedural presets are individual SFX cues.",
           "enum": ["sfx", "music"]
         },
         "engine": {
@@ -78,6 +79,7 @@
           ]
         },
         "preset": {
+          "description": "A fixed deterministic recipe, not a prompt or general music generator. Never assemble a song, score, or background track from SFX presets. game_loop is only a basic synthetic loop.",
           "enum": [
             "ball_impact",
             "beep",
@@ -89,7 +91,7 @@
           ]
         },
         "duration": {
-          "description": "Generation duration in seconds. For a short musical delivery, generate enough context and use crop before fade in postprocess.",
+          "description": "Generation duration in seconds. For a 1-3 second SFX target, generate the intended duration first. For a short musical delivery, generate enough context and use crop before fade.",
           "type": "number",
           "exclusiveMinimum": 0,
           "maximum": 600
@@ -110,11 +112,11 @@
           "type": "object"
         },
         "prompt": {
-          "description": "For model engines, describe the sound source or musical intent, character, structure, perspective, intended use, and timing requirements.",
+          "description": "For SFX, start with one short literal sentence naming the sound; generate at least three seeds and add one detail only after audition identifies a failure. For music, describe the musical intent, instrumentation, energy, and structure.",
           "type": "string"
         },
         "negative_prompt": {
-          "description": "Content to avoid, such as vocals, speech, music, ambience, harsh noise, or a slow intro.",
+          "description": "Optional CFG comparison input. The runtime ignores it when cfg is 1.0, so omit it at the default. Use only with cfg != 1.0 and compare against the same seed and CFG without a negative prompt.",
           "type": "string"
         },
         "license": {
@@ -138,7 +140,79 @@
             "required": ["engine"]
           },
           "then": {
-            "required": ["preset"]
+            "required": ["preset"],
+            "properties": {
+              "prompt": false,
+              "negative_prompt": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "engine": {"const": "procedural"},
+              "preset": {"const": "game_loop"}
+            },
+            "required": ["engine", "preset"]
+          },
+          "then": {
+            "properties": {
+              "kind": {"const": "music"}
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "engine": {"const": "procedural"},
+              "preset": {
+                "enum": [
+                  "ball_impact",
+                  "beep",
+                  "error_buzz",
+                  "success",
+                  "victory_jingle",
+                  "whoosh"
+                ]
+              }
+            },
+            "required": ["engine", "preset"]
+          },
+          "then": {
+            "properties": {
+              "kind": {"const": "sfx"},
+              "duration": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 10
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["negative_prompt"],
+            "anyOf": [
+              {"not": {"required": ["params"]}},
+              {
+                "properties": {
+                  "params": {"not": {"required": ["cfg"]}}
+                }
+              },
+              {
+                "properties": {
+                  "params": {
+                    "properties": {"cfg": {"const": 1}},
+                    "required": ["cfg"]
+                  }
+                }
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "negative_prompt": false
+            }
           }
         },
         {

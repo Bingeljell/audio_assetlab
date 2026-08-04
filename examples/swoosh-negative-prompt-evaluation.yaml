@@ -1,0 +1,66 @@
+version: 1
+
+project: swoosh-negative-prompt-evaluation-v1
+
+defaults:
+  sample_rate: 48000
+  channels: stereo
+  master_format: wav
+  exports:
+    - wav
+
+assets:
+  # Blinded A/B/C follow-up using the model intended for non-tonal effects.
+  - id: swoosh-eval-a
+    kind: sfx
+    engine: stable-audio-3-small-sfx
+    prompt: &positive_prompt >
+      Single isolated close-miked studio Foley sound of one thin sheet of
+      paper swishing rapidly through still air, a brief unpitched broadband
+      paper whoosh with a soft crisp onset, fast smooth motion, and short warm
+      noise decay, dry anechoic recording
+    duration: 3
+    seeds: [54101, 54102, 54103]
+    variants_to_keep: 3
+    license: Stability AI Community License
+    params:
+      steps: 8
+      cfg: 1.0
+      apg: 1.0
+    postprocess: &postprocess
+      - op: fade
+        in_ms: 5
+        out_ms: 180
+      - op: peak_normalize
+        peak_db: -6
+
+  - id: swoosh-eval-b
+    kind: sfx
+    engine: stable-audio-3-small-sfx
+    prompt: *positive_prompt
+    duration: 3
+    seeds: [54101, 54102, 54103]
+    variants_to_keep: 3
+    license: Stability AI Community License
+    params:
+      steps: 8
+      cfg: 3.0
+      apg: 1.0
+    postprocess: *postprocess
+
+  - id: swoosh-eval-c
+    kind: sfx
+    engine: stable-audio-3-small-sfx
+    prompt: *positive_prompt
+    negative_prompt: >
+      bell, chime, organ, musical instrument, music, musical tone, pitched
+      sound, tonal resonance, harmonic note, melody, chord, metallic ringing
+    duration: 3
+    seeds: [54101, 54102, 54103]
+    variants_to_keep: 3
+    license: Stability AI Community License
+    params:
+      steps: 8
+      cfg: 3.0
+      apg: 1.0
+    postprocess: *postprocess
