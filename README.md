@@ -35,45 +35,46 @@ this repository, its Python environment, or any model runtime.
 - **Explicit output control.** Builds refuse to overwrite existing assets
   unless `--force` is deliberately supplied.
 
-## What can it make today?
+## Choose the engine from the intended result
 
-| Engine | Best for | Runtime |
+Choose the sound category first. Duration does not select an engine.
+
+| You need | Use | Do not use |
 | --- | --- | --- |
-| `procedural` | Individual clean UI cues, deterministic synthetic effects, and explicitly requested basic loops | Included; deterministic and weight-free |
-| `stable-audio-3-small-sfx` | Short or long prompt-driven non-tonal crashes, impacts, transitions, textures, and ambience | Optional Apple Silicon MLX runtime |
-| `stable-audio-3-small-music` | Game background music, longer victory cues, and video music beds | Optional Apple Silicon MLX runtime |
-| `stable-audio-3-medium` | Higher-quality music and celebratory reactions | Optional Apple Silicon MLX runtime |
+| A clean UI beep, success tone, victory jingle, or other individual deterministic cue | `engine: procedural` with the matching preset | A music model for a note that must be exact |
+| A non-tonal whoosh, impact, crash, texture, ambience, or environmental sound | `kind: sfx` + `engine: stable-audio-3-small-sfx` + `prompt` | Medium or Small-Music |
+| A song, score, background track, game track, video bed, or other normal music | `kind: music` + `engine: stable-audio-3-medium` + `prompt` | A collection of procedural SFX presets |
+| Music where a smaller runtime matters more than maximum quality | `kind: music` + `engine: stable-audio-3-small-music` + `prompt` | Small-SFX |
+| A deliberately basic deterministic synthesized game loop | `kind: music` + `engine: procedural` + `preset: game_loop` | `game_loop` as the default for ordinary music |
 
-Short tonal reactions are a known boundary for the model-backed engines. Use
-the procedural `victory_jingle` or `success` preset for a clean short cue. For a
-short excerpt of generated music, create 10–15 seconds of musical context, then
-apply `crop` before `fade` in the manifest. Stable Audio 3 Medium is the
-preferred model-backed route when musical quality matters; Small-Music remains
-the lighter option.
+> [!IMPORTANT]
+> Procedural presets are fixed recipes for individual cues. Never assemble a
+> song, score, background track, game track, or video bed from SFX presets.
+> Use `game_loop` only when that basic synthetic-loop character was explicitly
+> requested.
 
-The current manifest routes only `sfx` and `music`. Speech/voice generation,
-external-audio import, audio-to-audio, and inpainting are not yet supported.
-Run `audio-lab engine list --json` for exact `kind` + `engine` routes.
+The current manifest supports `sfx` and `music`. Speech, external-audio import,
+audio-to-audio, and inpainting are not yet supported. Run
+`audio-lab engine list --json` for the canonical machine-readable routes.
 
-Agents should think in three manifest-authoring families: deterministic preset
-audio writes `engine: procedural` plus `preset`; prompt-driven non-tonal SFX
-writes `kind: sfx`, `engine: stable-audio-3-small-sfx`, and `prompt`; music
-writes `kind: music`, `engine: stable-audio-3-medium`, and `prompt`, using
-Small-Music only when its lighter runtime is preferred.
+## Prompting rules that survived real audition
 
-If the user asks for a song, score, background track, game track, or video
-music bed, use a prompt-driven music engine. Procedural presets are fixed
-recipes for individual cues; never assemble a music track from SFX presets.
-The procedural `game_loop` is only for an explicitly requested basic synthetic
-deterministic loop, not the default route for music.
+1. **Start literal and short.** Name the sound in one sentence before adding
+   materials, production language, acoustic perspective, or exclusions.
+2. **Generate at least three seeds.** Model output varies even when every other
+   input is fixed; audition is part of generation, not an optional final check.
+3. **Match short SFX duration first.** For a 1–3 second target, generate that
+   intended duration. Increase it only when the event sounds incomplete.
+4. **Change one input at a time.** Prompt detail, duration, CFG, and negative
+   prompting should be tested separately.
+5. **Omit negative prompts at `cfg: 1.0`.** The runtime ignores them there, and
+   manifest validation rejects that ineffective combination. At another CFG,
+   compare the same prompt and seed with and without the negative prompt.
 
-For prompt-driven short non-tonal SFX, start with one short literal sentence,
-at least 3 seeds, and the intended duration when it is 1–3 seconds. Audition
-before adding detail, then change one input at a time. The simple prompt
-`A smooth airy whoosh sound effect.` produced accepted 1-, 2-, and 3-second
-candidates where longer specifications failed. Omit `negative_prompt` at
-`cfg: 1.0` because the runtime ignores it. Use 4 seconds only when the intended
-duration does not contain a complete event; do not default to 5 seconds.
+The simplest swoosh prompt—`A smooth airy whoosh sound effect.`—produced three
+manually accepted one-second candidates. Longer prompts generated bells,
+organs, thuds, or less convincing motion. See
+[the complete evaluation](docs/negative-prompt-evaluation.md).
 
 ## Requirements
 
@@ -124,42 +125,122 @@ $BUILD_ROOT/
 └── exports/          # consumer-ready WAV, OGG, or MP3 files
 ```
 
-## Write a manifest
+## Recommended workflow
 
-This minimal manifest creates a clean deterministic victory cue:
+Use discovery before authoring, explore candidates without post-processing,
+then build only the accepted seeds:
+
+```console
+# 1. Choose the engine and inspect the contract.
+uv run audio-lab engine list --json
+uv run audio-lab --format > my-audio.yaml
+
+# 2. Validate before loading a model.
+uv run audio-lab validate my-audio.yaml
+
+# 3. Generate raw seeded candidates in a disposable exploration workspace.
+uv run audio-lab generate my-audio.yaml \
+  --output /tmp/audio-assetlab-exploration
+
+# 4. Audition every candidate. Put accepted seeds first or remove rejected
+#    seeds, then build and verify in a fresh final workspace.
+uv run audio-lab build my-audio.yaml \
+  --workspace /tmp/audio-assetlab-final
+uv run audio-lab verify my-audio.yaml \
+  --workspace /tmp/audio-assetlab-final
+```
+
+`variants_to_keep` selects the first requested seeds during `build`; it does
+not judge perceptual quality. Raw candidates must be auditioned by a person or
+an audio-capable review process. The final build regenerates accepted seeds
+reproducibly and records their provenance.
+
+## Minimal manifest examples
+
+### Prompt-driven SFX
+
+Start with the shortest literal description that names the intended sound:
 
 ```yaml
 version: 1
-project: puzzle-game
+project: simple-swoosh
 
 defaults:
   sample_rate: 48000
-  channels: mono
+  channels: stereo
   master_format: wav
-  exports: [wav, ogg]
+  exports: [wav]
 
 assets:
-  - id: victory
+  - id: transition-swoosh
     kind: sfx
-    engine: procedural
-    preset: victory_jingle
-    duration: 1.4
-    seeds: [9501, 9502, 9503]
-    variants_to_keep: 2
-    license: NOASSERTION
+    engine: stable-audio-3-small-sfx
+    prompt: A smooth airy whoosh sound effect.
+    duration: 1
+    seeds: [54101, 54102, 54103]
+    variants_to_keep: 3
+    license: Stability AI Community License
     params:
-      root_note: C5
-      tone: marimba
-      brightness: 0.55
+      steps: 8
+      cfg: 1.0
+      apg: 1.0
     postprocess:
-      - op: fade
-        in_ms: 5
-        out_ms: 100
       - op: peak_normalize
-        peak_db: -2
+        peak_db: -6
 ```
 
-Start with the complete commented template rather than memorizing the format:
+The same controlled prompt is preserved in
+[`examples/simple-swoosh-1s.yaml`](examples/simple-swoosh-1s.yaml).
+
+### Music track
+
+A normal background track uses a music model and a prompt—not presets:
+
+```yaml
+- id: product-demo-bed
+  kind: music
+  engine: stable-audio-3-medium
+  prompt: Warm optimistic instrumental product-demo music with light percussion and synths.
+  duration: 30
+  seeds: [8201, 8202, 8203]
+  variants_to_keep: 2
+  license: Stability AI Community License
+  params:
+    steps: 8
+    cfg: 1.0
+    apg: 1.0
+  postprocess:
+    - op: fade
+      in_ms: 200
+      out_ms: 1200
+    - op: peak_normalize
+      peak_db: -1
+```
+
+Use `stable-audio-3-small-music` only when its smaller runtime is the explicit
+priority. For a short musical excerpt, generate enough musical context and put
+`crop` before `fade`.
+
+### Deterministic cue
+
+Presets remain the reliable route for an individual cue with exact synthetic
+behavior:
+
+```yaml
+- id: victory
+  kind: sfx
+  engine: procedural
+  preset: victory_jingle
+  duration: 1.4
+  seeds: [9501]
+  license: NOASSERTION
+  params:
+    root_note: C5
+    tone: marimba
+    brightness: 0.55
+```
+
+Start with the complete commented template rather than memorizing every field:
 
 ```console
 uv run audio-lab engine list --json
