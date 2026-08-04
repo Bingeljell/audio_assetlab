@@ -39,7 +39,7 @@ this repository, its Python environment, or any model runtime.
 
 | Engine | Best for | Runtime |
 | --- | --- | --- |
-| `procedural` | Short clean/tonal UI cues, deterministic synthetic effects, and simple loops | Included; deterministic and weight-free |
+| `procedural` | Individual clean UI cues, deterministic synthetic effects, and explicitly requested basic loops | Included; deterministic and weight-free |
 | `stable-audio-3-small-sfx` | Short or long prompt-driven non-tonal crashes, impacts, transitions, textures, and ambience | Optional Apple Silicon MLX runtime |
 | `stable-audio-3-small-music` | Game background music, longer victory cues, and video music beds | Optional Apple Silicon MLX runtime |
 | `stable-audio-3-medium` | Higher-quality music and celebratory reactions | Optional Apple Silicon MLX runtime |
@@ -61,11 +61,19 @@ writes `kind: sfx`, `engine: stable-audio-3-small-sfx`, and `prompt`; music
 writes `kind: music`, `engine: stable-audio-3-medium`, and `prompt`, using
 Small-Music only when its lighter runtime is preferred.
 
-For prompt-driven short non-tonal SFX, start Small-SFX with a 3-second
-generation and 3 seeds. Audition every candidate, crop the useful action, then
-fade. Use 4 seconds only when needed; do not default to 5 seconds for a short
-effect because controlled tests produced echo, garble, or repeated events that
-waveform verification could not detect.
+If the user asks for a song, score, background track, game track, or video
+music bed, use a prompt-driven music engine. Procedural presets are fixed
+recipes for individual cues; never assemble a music track from SFX presets.
+The procedural `game_loop` is only for an explicitly requested basic synthetic
+deterministic loop, not the default route for music.
+
+For prompt-driven short non-tonal SFX, start with one short literal sentence,
+at least 3 seeds, and the intended duration when it is 1–3 seconds. Audition
+before adding detail, then change one input at a time. The simple prompt
+`A smooth airy whoosh sound effect.` produced accepted 1-, 2-, and 3-second
+candidates where longer specifications failed. Omit `negative_prompt` at
+`cfg: 1.0` because the runtime ignores it. Use 4 seconds only when the intended
+duration does not contain a complete event; do not default to 5 seconds.
 
 ## Requirements
 

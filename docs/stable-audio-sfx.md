@@ -112,10 +112,6 @@ The first adapter will support text-to-audio only:
   prompt: >
     Single wooden game ball dropping onto a smooth wooden board,
     compact hollow impact, warm natural resonance, isolated studio recording
-  negative_prompt: >
-    music, melody, speech, ambience, scraping, metallic ringing, echo,
-    reverb, delay, room reflections, repeated impacts, harsh noise,
-    clipping, distortion
   duration: 3
   seeds: [7101, 7102, 7103, 7104]
   variants_to_keep: 3
@@ -141,6 +137,11 @@ Initial controls:
 - `steps` from 1 to 16, default `8`
 - `cfg` from 0 to 10, default `1`
 - `apg` from 0 to 1, default `1`
+
+At the default `cfg: 1.0`, the runtime does not construct an unconditional
+branch and ignores `negative_prompt`. Manifests now reject that ineffective
+combination. Omit negative prompts by default; test one only with `cfg != 1.0`
+against the same seed and CFG without a negative prompt.
 
 The runtime produces 16-bit stereo WAV at 44.1 kHz. The mastering pipeline
 will preserve that raw candidate, then convert selected variants to the
@@ -186,19 +187,26 @@ automated verification could not detect them.
 For a prompt-driven, single-event or short-reaction SFX intended to deliver in
 approximately 1–4 seconds:
 
-1. Start Small-SFX with a 3-second generation and at least 3 seeds.
-2. Describe one event and request a dry or anechoic foreground recording when
-   spatial ambience is unwanted.
-3. Exclude echo, reverb, delay, room reflections, repeated events, harsh noise,
-   clipping, and distortion as appropriate.
-4. Audition every full candidate and reject weak seeds. Passing `verify` is
+1. Start with one short literal sentence naming the sound and at least 3 seeds.
+2. For a 1–3 second intended delivery, generate the intended duration first.
+3. Audition every full candidate and reject weak seeds. Passing `verify` is
    necessary but does not establish perceptual quality.
-5. Crop the useful action window, then apply a short entrance fade and a longer
+4. Add one prompt detail only when audition identifies a specific failure.
+   Do not front-load materials, production adjectives, or exclusions.
+5. Change one input at a time so prompt, duration, CFG, and negative-prompt
+   effects remain attributable.
+6. Crop the useful action window, then apply a short entrance fade and a longer
    exit fade.
-6. Try 4 seconds only when the 3-second candidates do not contain enough usable
+7. Try 4 seconds only when the intended duration does not contain enough usable
    action, and audition the result explicitly.
-7. Do not use 5 seconds merely to provide context for a short effect; the
+8. Do not use 5 seconds merely to provide context for a short effect; the
    controlled matrix showed echo, garble, degraded output, or repeated events.
+
+A later swoosh evaluation found that `A smooth airy whoosh sound effect.` at
+`cfg: 1.0`, without a negative prompt, produced manually accepted candidates
+at 1, 2, and 3 seconds across three matched seeds. Longer prompts that added
+materials, transient descriptions, editorial adjectives, and exclusions
+produced bells, organs, thuds, or less convincing motion instead.
 
 This is a starting policy rather than a manifest validation limit. Small-SFX
 continues to support longer ambience, textures, and environmental sound when

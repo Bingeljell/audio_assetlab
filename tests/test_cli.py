@@ -17,7 +17,7 @@ class CliTests(unittest.TestCase):
             result = main(arguments)
         return result, output.getvalue()
 
-    def test_help_explains_longer_generation_crop_workflow(self) -> None:
+    def test_help_explains_intent_routing_and_simple_sfx_workflow(self) -> None:
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             with self.assertRaises(SystemExit) as context:
@@ -29,6 +29,7 @@ class CliTests(unittest.TestCase):
         self.assertIn("audio-lab engine list", help_text)
         self.assertIn("Three manifest-authoring families", help_text)
         self.assertIn("Deterministic preset -> kind + engine=procedural + preset", help_text)
+        self.assertIn("Never assemble a music track from SFX presets", help_text)
         self.assertIn(
             "Short/non-tonal SFX -> kind=sfx + engine=stable-audio-3-small-sfx",
             help_text,
@@ -37,9 +38,11 @@ class CliTests(unittest.TestCase):
             "Music -> kind=music + engine=stable-audio-3-medium + prompt",
             help_text,
         )
-        self.assertIn("Start Small-SFX at 3 seconds with 3 seeds", help_text)
-        self.assertIn("do not default to 5 seconds", help_text)
+        self.assertIn("Start with one short literal sentence", help_text)
+        self.assertIn("generate the intended duration first", help_text)
+        self.assertIn("negative_prompt is ignored at cfg=1.0", help_text)
         self.assertIn("Verification cannot hear model artifacts", help_text)
+        self.assertIn("reproducible seeded WAV candidates", help_text)
 
     def test_format_is_valid_yaml(self) -> None:
         result, output = self.capture("--format")
@@ -66,13 +69,18 @@ class CliTests(unittest.TestCase):
             "stable-audio-3-medium",
             {asset["engine"] for asset in manifest["assets"]},
         )
-        impact = next(
-            asset for asset in manifest["assets"] if asset["id"] == "example-impact"
+        swoosh = next(
+            asset
+            for asset in manifest["assets"]
+            if asset["id"] == "example-simple-swoosh"
         )
-        self.assertEqual(impact["duration"], 3)
-        self.assertEqual(len(impact["seeds"]), 3)
-        self.assertIn("echo", impact["negative_prompt"])
-        self.assertIn("repeated impacts", impact["negative_prompt"])
+        self.assertEqual(swoosh["prompt"], "A smooth airy whoosh sound effect.")
+        self.assertEqual(swoosh["duration"], 1)
+        self.assertEqual(len(swoosh["seeds"]), 3)
+        self.assertNotIn("negative_prompt", swoosh)
+        self.assertTrue(
+            all("negative_prompt" not in asset for asset in manifest["assets"])
+        )
 
     def test_engine_status_help_lists_medium(self) -> None:
         output = io.StringIO()
@@ -89,6 +97,8 @@ class CliTests(unittest.TestCase):
         self.assertEqual(payload["selection_mode"], "explicit_manifest")
         self.assertFalse(payload["automatic_selection"])
         self.assertEqual(payload["selection_field"], "assets[].engine")
+        self.assertIn("Never assemble", payload["agent_rules"]["music_track"])
+        self.assertIn("cfg=1.0", payload["agent_rules"]["negative_prompt"])
         families = {
             family["family"]: family for family in payload["authoring_families"]
         }
@@ -110,7 +120,9 @@ class CliTests(unittest.TestCase):
             "stable-audio-3-medium",
         )
         short_sfx = payload["short_sfx_workflow"]
-        self.assertEqual(short_sfx["initial_generation_duration_seconds"], 3)
+        self.assertEqual(
+            short_sfx["validated_initial_duration_range_seconds"], [1, 3]
+        )
         self.assertEqual(short_sfx["conditional_generation_duration_seconds"], 4)
         self.assertEqual(short_sfx["avoid_as_initial_duration_seconds"], 5)
         self.assertEqual(short_sfx["recommended_seed_count"], 3)
@@ -155,10 +167,14 @@ class CliTests(unittest.TestCase):
             ["sfx"],
         )
         self.assertIn(
-            "source material",
+            "short literal sentence",
             engines["stable-audio-3-small-sfx"]["prompt_guidance"],
         )
         self.assertIn("victory_jingle", engines["procedural"]["presets"])
+        self.assertIn(
+            "Individual SFX presets are capped at 10 seconds",
+            engines["procedural"]["duration_guidance"],
+        )
 
     def test_engine_list_human_output_explains_routing(self) -> None:
         result, output = self.capture("engine", "list")
@@ -172,10 +188,13 @@ class CliTests(unittest.TestCase):
             output,
         )
         self.assertIn("speech or voice: not supported", output)
-        self.assertIn("start: 3 seconds, 3 seeds", output)
         self.assertIn("verification cannot detect echo", output)
         self.assertIn("Three manifest-authoring families", output)
         self.assertIn("prompt-driven music", output)
+        self.assertIn("Never assemble a music track from procedural SFX presets", output)
+        self.assertIn("start: intended 1-3 second duration, 3 seeds", output)
+        self.assertIn("negative prompt: ignored at cfg=1.0", output)
+        self.assertIn("Individual SFX presets are capped at 10 seconds", output)
 
     def test_schema_is_valid_json_schema(self) -> None:
         result, output = self.capture("--schema")
@@ -185,6 +204,8 @@ class CliTests(unittest.TestCase):
         engine_schema = schema["$defs"]["asset"]["properties"]["engine"]
         self.assertIn("never selects an engine", engine_schema["description"])
         self.assertIn("engine list --json", engine_schema["description"])
+        negative_schema = schema["$defs"]["asset"]["properties"]["negative_prompt"]
+        self.assertIn("ignores it when cfg is 1.0", negative_schema["description"])
 
     def test_validate_json_is_machine_readable(self) -> None:
         result, output = self.capture(

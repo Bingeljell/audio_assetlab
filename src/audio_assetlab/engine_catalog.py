@@ -18,6 +18,29 @@ from audio_assetlab.stable_audio_runtime import (
     TEXT_ENCODER_LICENSE,
 )
 
+AGENT_RULES: dict[str, str] = {
+    "music_track": (
+        "For a song, score, background track, game track, or video music bed, "
+        "use kind=music with stable-audio-3-medium and a prompt. Never assemble "
+        "a music track from procedural SFX presets."
+    ),
+    "procedural": (
+        "Procedural presets are fixed deterministic recipes for individual "
+        "cues. Use game_loop only when the user explicitly wants a basic "
+        "synthetic deterministic loop, not as the default music generator."
+    ),
+    "short_sfx_prompt": (
+        "Start with one short literal sentence naming the sound. Generate at "
+        "least three seeds, audition, and add one detail only when correcting "
+        "a specific heard failure."
+    ),
+    "negative_prompt": (
+        "Omit negative_prompt at the default cfg=1.0 because the runtime ignores "
+        "it. Test negative prompts only at cfg != 1.0 against a seed-matched "
+        "no-negative control."
+    ),
+}
+
 ENGINE_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "engine": "procedural",
@@ -25,12 +48,17 @@ ENGINE_CATALOG: tuple[dict[str, Any], ...] = (
         "kinds": ["sfx", "music"],
         "best_for": (
             "Deterministic clean UI tones, short victory jingles, synthetic "
-            "impacts and whooshes, and simple game loops."
+            "impacts and whooshes, and explicitly requested basic game loops."
         ),
         "avoid_for": (
-            "Realistic prompt-driven sound design or richly arranged music."
+            "Songs, scores, background tracks, video beds, richly arranged "
+            "music, or any track assembled from multiple SFX presets."
         ),
         "max_duration_seconds": 600,
+        "duration_guidance": (
+            "The 600-second ceiling applies only to game_loop. Individual SFX "
+            "presets are capped at 10 seconds and are not music building blocks."
+        ),
         "manifest_input": "preset plus optional preset-specific params",
         "prompt_guidance": None,
         "presets": sorted(PRESETS),
@@ -51,11 +79,15 @@ ENGINE_CATALOG: tuple[dict[str, Any], ...] = (
             "Clean musical notes, UI chimes, or short tonal victory jingles."
         ),
         "max_duration_seconds": 120,
-        "manifest_input": "prompt plus optional negative_prompt",
+        "duration_guidance": (
+            "For an intended 1-3 second effect, generate the intended duration "
+            "first and increase it only when audition shows an incomplete event."
+        ),
+        "manifest_input": "prompt; negative_prompt only when cfg != 1.0",
         "prompt_guidance": (
-            "Describe one event, source material, impact or motion, acoustic "
-            "character, recording perspective, and isolation. Put music, "
-            "speech, ambience, or unwanted textures in negative_prompt."
+            "Start with one short literal sentence naming the sound, such as "
+            "'A smooth airy whoosh sound effect.' Generate at least three seeds "
+            "and add one detail only after audition identifies a failure."
         ),
         "presets": [],
         "default_params": {"steps": 8, "cfg": 1.0, "apg": 1.0},
@@ -75,7 +107,8 @@ ENGINE_CATALOG: tuple[dict[str, Any], ...] = (
             "Clean sub-two-second UI tones or the highest-quality musical result."
         ),
         "max_duration_seconds": 120,
-        "manifest_input": "prompt plus optional negative_prompt",
+        "duration_guidance": None,
+        "manifest_input": "prompt; negative_prompt only when cfg != 1.0",
         "prompt_guidance": (
             "Describe mood, instrumentation, tempo or energy, structure, "
             "intended use, and whether vocals are allowed. Request enough "
@@ -100,7 +133,8 @@ ENGINE_CATALOG: tuple[dict[str, Any], ...] = (
             "or Small-SFX instead."
         ),
         "max_duration_seconds": 380,
-        "manifest_input": "prompt plus optional negative_prompt",
+        "duration_guidance": None,
+        "manifest_input": "prompt; negative_prompt only when cfg != 1.0",
         "prompt_guidance": (
             "Describe mood, instrumentation, energy, structure, intended use, "
             "and timing behavior such as an immediate hook or no slow intro. "
@@ -121,25 +155,31 @@ SHORT_SFX_WORKFLOW: dict[str, Any] = {
         "in approximately 1 to 4 seconds."
     ),
     "engine": STABLE_AUDIO_SFX_ENGINE,
-    "initial_generation_duration_seconds": 3,
+    "initial_duration_policy": (
+        "For an intended 1-3 second effect, generate the intended duration first. "
+        "Increase duration only when audition shows the event is incomplete."
+    ),
+    "validated_initial_duration_range_seconds": [1, 3],
     "conditional_generation_duration_seconds": 4,
     "avoid_as_initial_duration_seconds": 5,
     "recommended_seed_count": 3,
     "prompt_requirements": [
-        "Describe one event, source, material or motion, character, and perspective.",
-        "For a clean UI asset, request a dry or anechoic foreground recording.",
-        "Exclude echo, reverb, delay, room reflections, repeated events, harsh noise, clipping, and distortion when unwanted.",
+        "Start with one short literal sentence naming the sound.",
+        "Do not front-load material, perspective, production adjectives, or exclusions.",
+        "Add one detail only after audition identifies a specific failure.",
+        "Omit negative_prompt at cfg=1.0 because the runtime ignores it.",
     ],
     "selection_workflow": [
-        "Generate full three-second candidates before deciding the delivery crop.",
+        "Generate at least three seeds at the intended 1-3 second duration.",
         "Audition every candidate; waveform verification cannot detect perceptual echo, repetition, or model garble.",
         "Reject weak seeds rather than trying to repair embedded artifacts.",
-        "Crop the useful action window, then apply a short entrance fade and a longer exit fade.",
-        "Try four seconds only when three seconds does not provide enough usable action, and audition it explicitly.",
-        "Do not use five seconds merely to add context to a short effect; controlled tests produced echo, garble, or repeated events.",
+        "Change one input at a time: prompt detail, duration, CFG, or negative prompt.",
+        "Crop only when a good candidate contains excess context, then fade.",
+        "Try four seconds only when the intended duration does not contain a complete event.",
+        "Do not use five seconds merely to add context for a short effect; controlled tests produced echo, garble, or repeated events.",
     ],
     "evidence": {
-        "tested_durations_seconds": [3, 4, 5],
+        "tested_durations_seconds": [1, 2, 3, 4, 5],
         "tested_sound_types": [
             "swoosh",
             "celebration with crowd and confetti pop",
@@ -147,9 +187,9 @@ SHORT_SFX_WORKFLOW: dict[str, Any] = {
             "single mild attack hit",
         ],
         "summary": (
-            "Three seconds was consistently useful. Four seconds remained useful "
-            "for the swoosh and single hit but degraded crowd reactions. Five "
-            "seconds introduced artifacts or repeated events across the matrix."
+            "A one-sentence swoosh prompt was manually accepted at 1, 2, and 3 "
+            "seconds. The earlier multi-sound matrix found 3 seconds broadly "
+            "useful, 4 seconds mixed, and 5 seconds prone to artifacts or repetition."
         ),
     },
 }
@@ -159,7 +199,8 @@ AUTHORING_FAMILIES: tuple[dict[str, Any], ...] = (
         "family": "deterministic_preset",
         "label": "deterministic preset audio",
         "choose_for": (
-            "Clean tonal UI cues, repeatable synthetic effects, and simple loops."
+            "Individual clean UI cues, repeatable synthetic effects, and an "
+            "explicitly requested basic deterministic game loop."
         ),
         "manifest_route": {
             "engine": "procedural",
@@ -265,15 +306,18 @@ ROUTING_GUIDE: tuple[dict[str, Any], ...] = (
     },
     {
         "audio_type": "simple_deterministic_music_loop",
-        "label": "simple deterministic music loop",
-        "examples": ["basic synthesized game loop"],
+        "label": "explicitly requested basic deterministic music loop",
+        "examples": ["basic synthesized game loop explicitly requested by user"],
         "supported": True,
         "manifest_route": {
             "kind": "music",
             "engine": "procedural",
             "preset": "game_loop",
         },
-        "reason": "The built-in loop is reproducible and needs no model.",
+        "reason": (
+            "The built-in game_loop is one fixed synthetic recipe, not a general "
+            "music generator. Never use it for a normal song, score, or background track."
+        ),
     },
     {
         "audio_type": "lightweight_music",
@@ -336,6 +380,7 @@ def engine_catalog_payload() -> dict[str, Any]:
             "duration validates the selected engine and controls generation; "
             "it never chooses an engine"
         ),
+        "agent_rules": AGENT_RULES,
         "short_clip_workflow": (
             "For a short musical delivery, generate enough context, then put "
             "crop before fade in postprocess."

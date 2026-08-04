@@ -41,6 +41,7 @@
 
 ### Changed
 
+- `src/audio_assetlab/engine_catalog.py`, `src/audio_assetlab/cli.py`, `src/audio_assetlab/resources/manifest-template.yaml`, `src/audio_assetlab/resources/manifest.schema.json`, `README.md`, `docs/manifest-format.md`, `docs/stable-audio-sfx.md`, `docs/product-use-cases.md`, `tests/test_cli.py` — Reworked agent-facing discovery around intent-first music routing, one-sentence SFX prompts, intended-duration generation, three-seed audition, one-variable iteration, and explicit limits on procedural presets.
 - `src/audio_assetlab/engine_catalog.py`, `src/audio_assetlab/cli.py`, `src/audio_assetlab/resources/manifest-template.yaml`, `tests/test_cli.py`, `README.md`, `docs/manifest-format.md` — Organized the four concrete engines into three prominent manifest-authoring families so agents can map deterministic presets, prompt-driven SFX, and prompt-driven music to their required YAML fields.
 - `README.md`, `docs/manifest-format.md`, `src/audio_assetlab/engine_catalog.py`, `src/audio_assetlab/cli.py`, `src/audio_assetlab/resources/manifest-template.yaml`, `src/audio_assetlab/resources/manifest.schema.json`, `tests/test_cli.py` — Made explicit audio-type routing, model identities, prompt construction, duration behavior, unsupported boundaries, and exact manifest routes visible through help, human and JSON catalogs, template, and schema surfaces.
 - `AGENTS.md` — Required confirmation before browser-controlled work and established authenticated CLI or API access as the preferred equivalent when it is more efficient.
@@ -56,6 +57,7 @@
 
 ### Fixed
 
+- `src/audio_assetlab/manifest.py`, `src/audio_assetlab/resources/manifest.schema.json`, `src/audio_assetlab/resources/manifest-template.yaml`, `examples/stable-audio-sfx.yaml`, `examples/stable-audio-music.yaml`, `examples/negative-prompt-evaluation.yaml`, `docs/negative-prompt-evaluation.md`, `tests/test_manifest.py` — Rejected procedural preset/kind mismatches, prompt fields on fixed presets, track-length non-loop presets, and negative prompts silently ignored at `cfg: 1.0`, while keeping the historical identity-control evidence in Git history.
 - `src/audio_assetlab/cli.py`, `src/audio_assetlab/resources/manifest-template.yaml`, `tests/test_cli.py` — Made CLI help and the emitted manifest format teach the longer-generation, crop, then fade workflow for short model-generated reactions.
 - `examples/stable-audio-sfx.yaml`, `src/audio_assetlab/resources/manifest-template.yaml`, `docs/stable-audio-sfx.md`, `docs/product-use-cases.md`, `docs/manifest-format.md` — Replaced the misleading model-generated victory example with a non-tonal impact and documented the validated routing of short tonal cues to procedural synthesis.
 - `src/audio_assetlab/stable_audio_runtime.py`, `tests/test_stable_audio_runtime.py` — Preserved the pinned Hugging Face snapshot revision when snapshot files resolve onward to blob storage and required the expected revision for engine readiness.
