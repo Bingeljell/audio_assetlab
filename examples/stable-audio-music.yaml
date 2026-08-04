@@ -18,9 +18,6 @@ assets:
       Playful instrumental puzzle game background music, light marimba,
       gentle plucked synth and soft percussion, relaxed 100 BPM, cheerful,
       unobtrusive, simple repeating arrangement, clean studio production
-    negative_prompt: >
-      vocals, speech, cinematic drama, aggressive drums, heavy bass,
-      sound effects, abrupt ending
     duration: 45
     seeds: [8101, 8102, 8103, 8104]
     variants_to_keep: 2
@@ -42,9 +39,6 @@ assets:
       Modern upbeat instrumental product demo music, warm electronic pulse,
       crisp light percussion, optimistic melodic hook, 118 BPM, polished,
       energetic but leaves space for narration, clear ending
-    negative_prompt: >
-      vocals, speech, lyrics, overpowering lead, distorted bass,
-      cinematic trailer impacts
     duration: 30
     seeds: [8201, 8202, 8203, 8204]
     variants_to_keep: 2

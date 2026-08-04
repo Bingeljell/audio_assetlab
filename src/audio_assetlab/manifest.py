@@ -54,6 +54,24 @@ PRESETS = {
     "whoosh",
     "game_loop",
 }
+PRESET_KINDS = {
+    "ball_impact": "sfx",
+    "beep": "sfx",
+    "error_buzz": "sfx",
+    "success": "sfx",
+    "victory_jingle": "sfx",
+    "whoosh": "sfx",
+    "game_loop": "music",
+}
+PROCEDURAL_PRESET_MAX_DURATIONS = {
+    "ball_impact": 10,
+    "beep": 10,
+    "error_buzz": 10,
+    "success": 10,
+    "victory_jingle": 10,
+    "whoosh": 10,
+    "game_loop": 600,
+}
 POSTPROCESS_KEYS = {
     "trim_silence": {"op", "threshold_db"},
     "crop": {"op", "start_seconds", "duration_seconds"},
@@ -278,6 +296,29 @@ def _validate_asset(
                 f"must be one of: {', '.join(sorted(PRESETS))}",
             )
         )
+    elif engine == "procedural" and preset in PRESET_KINDS:
+        required_kind = PRESET_KINDS[preset]
+        if asset.get("kind") != required_kind:
+            issues.append(
+                ValidationIssue(
+                    f"{path}.kind",
+                    f"must be {required_kind} for procedural preset {preset}",
+                )
+            )
+        if "prompt" in asset:
+            issues.append(
+                ValidationIssue(
+                    f"{path}.prompt",
+                    "is not supported by procedural presets",
+                )
+            )
+        if "negative_prompt" in asset:
+            issues.append(
+                ValidationIssue(
+                    f"{path}.negative_prompt",
+                    "is not supported by procedural presets",
+                )
+            )
     elif engine in STABLE_AUDIO_ENGINES and "preset" in asset:
         issues.append(
             ValidationIssue(
@@ -320,6 +361,15 @@ def _validate_asset(
         issues.append(
             ValidationIssue(f"{path}.duration", "must be greater than 0 and at most 600")
         )
+    elif engine == "procedural" and preset in PROCEDURAL_PRESET_MAX_DURATIONS:
+        maximum = PROCEDURAL_PRESET_MAX_DURATIONS[preset]
+        if duration > maximum:
+            issues.append(
+                ValidationIssue(
+                    f"{path}.duration",
+                    f"must be at most {maximum} seconds for procedural preset {preset}",
+                )
+            )
 
     seeds = asset.get("seeds")
     if not isinstance(seeds, list) or not seeds:
@@ -364,6 +414,20 @@ def _validate_asset(
     for prompt_field in ("prompt", "negative_prompt"):
         if prompt_field in asset and not isinstance(asset[prompt_field], str):
             issues.append(ValidationIssue(f"{path}.{prompt_field}", "must be a string"))
+    negative_prompt = asset.get("negative_prompt")
+    params = asset.get("params", {})
+    if (
+        engine in STABLE_AUDIO_ENGINES
+        and isinstance(negative_prompt, str)
+        and _mapping(params)
+        and params.get("cfg", 1.0) == 1.0
+    ):
+        issues.append(
+            ValidationIssue(
+                f"{path}.negative_prompt",
+                "is ignored when params.cfg is 1.0; remove it or use cfg != 1.0 for a controlled comparison",
+            )
+        )
     if "license" in asset and (
         not isinstance(asset["license"], str) or not asset["license"].strip()
     ):

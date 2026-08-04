@@ -5,20 +5,16 @@
 The pinned Stable Audio 3 MLX runtime uses `negative_prompt` as the
 classifier-free-guidance unconditional branch. It constructs that branch only
 when `cfg` is not `1.0`. A manifest that combines a negative prompt with
-`cfg: 1.0` records and passes the text to the subprocess, but the runtime
-explicitly ignores it and produces the same conditioned sample it would have
-produced without the negative prompt.
+`cfg: 1.0` would pass text that the runtime explicitly ignores. Manifest
+validation now rejects that ineffective combination and tells the author to
+remove the negative prompt or run a controlled comparison at another CFG.
 
-`examples/negative-prompt-evaluation.yaml` tests both that implementation fact
-and the perceptual value of negative prompting for the reported bell-like
-failure.
+`examples/negative-prompt-evaluation.yaml` tests the perceptual value of
+negative prompting for the reported bell-like failure. Historical identity
+controls at commit `e312dbb` established the runtime behavior before the
+validation guard was added.
 
 ## Experiment design
-
-The identity controls use the original positive prompt, seed `54101`, Medium
-model, six-second generation, sampler settings, and post-processing. The only
-difference is whether the original negative prompt is present. Both use
-`cfg: 1.0`, so their raw candidates and processed masters should be identical.
 
 The blinded comparison uses three conditions and seeds `54101`, `54102`, and
 `54103`. Every input is held constant except the negative-prompt text. All
@@ -41,11 +37,7 @@ Build into a disposable workspace:
   --workspace /tmp/audio-assetlab-negative-prompt-evaluation
 ```
 
-First compare the SHA-256 hashes of the `np-control-d` and `np-control-e` raw
-candidates and masters. Matching pairs confirm that the negative prompt has no
-effect at `cfg: 1.0`.
-
-Then audition `np-eval-a`, `np-eval-b`, and `np-eval-c` without reading the
+Audition `np-eval-a`, `np-eval-b`, and `np-eval-c` without reading the
 condition key below. Listen to each full raw candidate before its cropped
 master so the fixed crop does not hide or create an apparent difference.
 Randomize the order within each seed when possible.
@@ -72,8 +64,6 @@ Read only after scoring:
 - `np-eval-a`: original broad negative prompt
 - `np-eval-b`: no negative prompt
 - `np-eval-c`: short bell-specific negative prompt
-- `np-control-d`: no negative prompt at `cfg: 1.0`
-- `np-control-e`: original negative prompt at `cfg: 1.0`
 
 ## Medium result
 
@@ -85,9 +75,10 @@ that negative prompts are universally ineffective; it shows that neither
 negative prompt could overcome the music model's prior for this non-tonal SFX
 request.
 
-The identity controls were also byte-identical at both the raw candidate and
-processed master stages. That confirms empirically that the original negative
-prompt had no influence at `cfg: 1.0`.
+The historical identity controls were byte-identical at both the raw candidate
+and processed master stages. That confirmed empirically that the original
+negative prompt had no influence at `cfg: 1.0`; current validation prevents an
+agent from repeating that silent mistake.
 
 ## Small-SFX follow-up
 
@@ -150,3 +141,7 @@ Manual audition accepted the two-second candidates as very good. The next
 probe, `examples/simple-swoosh-1s.yaml`, again keeps every input fixed except
 duration to find whether the model can preserve the smooth character in a
 one-second effect.
+
+Manual audition accepted all three one-second candidates as excellent. The
+recommended starting point for this sound is therefore the one-sentence prompt,
+one-second generation, `cfg: 1.0`, no negative prompt, and at least three seeds.

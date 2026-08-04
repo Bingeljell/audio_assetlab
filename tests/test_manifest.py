@@ -154,6 +154,55 @@ class ManifestTests(unittest.TestCase):
             {issue.path for issue in context.exception.issues},
         )
 
+    def test_procedural_sfx_preset_rejects_music_kind(self) -> None:
+        invalid = copy.deepcopy(self.manifest)
+        invalid["assets"][0]["kind"] = "music"
+        with self.assertRaises(ManifestValidationError) as context:
+            validate_manifest(invalid)
+        self.assertIn(
+            "assets[0].kind",
+            {issue.path for issue in context.exception.issues},
+        )
+
+    def test_game_loop_requires_music_kind(self) -> None:
+        invalid = copy.deepcopy(self.manifest)
+        game_loop = next(
+            asset for asset in invalid["assets"] if asset["preset"] == "game_loop"
+        )
+        game_loop["kind"] = "sfx"
+        with self.assertRaises(ManifestValidationError) as context:
+            validate_manifest(invalid)
+        self.assertIn(
+            "assets[5].kind",
+            {issue.path for issue in context.exception.issues},
+        )
+
+    def test_procedural_sfx_preset_rejects_track_length_and_prompts(self) -> None:
+        invalid = copy.deepcopy(self.manifest)
+        invalid["assets"][0]["duration"] = 30
+        invalid["assets"][0]["prompt"] = "background track"
+        invalid["assets"][0]["negative_prompt"] = "silence"
+        with self.assertRaises(ManifestValidationError) as context:
+            validate_manifest(invalid)
+        paths = {issue.path for issue in context.exception.issues}
+        self.assertIn("assets[0].duration", paths)
+        self.assertIn("assets[0].prompt", paths)
+        self.assertIn("assets[0].negative_prompt", paths)
+
+    def test_negative_prompt_is_rejected_at_cfg_one(self) -> None:
+        invalid = copy.deepcopy(
+            load_manifest(Path("examples/stable-audio-sfx.yaml"))
+        )
+        invalid["assets"][0]["negative_prompt"] = "thud, impact"
+        with self.assertRaises(ManifestValidationError) as context:
+            validate_manifest(invalid)
+        issue = next(
+            issue
+            for issue in context.exception.issues
+            if issue.path == "assets[0].negative_prompt"
+        )
+        self.assertIn("ignored when params.cfg is 1.0", issue.message)
+
     def test_crop_must_fit_inside_generated_duration(self) -> None:
         invalid = copy.deepcopy(
             load_manifest(Path("examples/victory-jingle.yaml"))

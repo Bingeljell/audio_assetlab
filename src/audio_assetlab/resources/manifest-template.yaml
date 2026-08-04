@@ -4,6 +4,8 @@
 # Three manifest-authoring families (every asset also needs id, duration, seeds):
 # 1. Deterministic preset audio:
 #    write kind + engine: procedural + preset
+#    presets are individual cues; never assemble a song, score, or background
+#    track from them. game_loop is only a basic synthetic loop.
 # 2. Prompt-driven short/non-tonal SFX:
 #    write kind: sfx + engine: stable-audio-3-small-sfx + prompt
 # 3. Prompt-driven music:
@@ -61,23 +63,16 @@ assets:
         peak_db: -2
 
   # Model: stabilityai/stable-audio-3-small-sfx
-  # Best for non-tonal effects. Describe one event, its material/motion,
-  # acoustic character, recording perspective, and unwanted content.
-  # For an intended 1-4 second delivery, start with a full 3 second generation
-  # and 3 seeds. Audition candidates, reject weak seeds, then add crop before
-  # fade. Use 4 seconds only when needed; do not default to 5 seconds.
-  - id: example-impact
+  # Best for non-tonal effects. Start with one short literal sentence and add
+  # one detail only after audition identifies a specific failure.
+  # Match a 1-3 second intended delivery first and generate at least 3 seeds.
+  # A negative_prompt is ignored at cfg: 1.0, so omit it by default.
+  - id: example-simple-swoosh
     kind: sfx
     engine: stable-audio-3-small-sfx
-    prompt: >
-      Single wooden game ball dropping onto a smooth wooden board,
-      compact hollow impact, warm natural resonance, isolated studio recording
-    negative_prompt: >
-      music, melody, speech, ambience, scraping, metallic ringing, echo,
-      reverb, delay, room reflections, repeated impacts, harsh noise,
-      clipping, distortion
-    duration: 3
-    seeds: [7101, 7102, 7103]
+    prompt: A smooth airy whoosh sound effect.
+    duration: 1
+    seeds: [54101, 54102, 54103]
     variants_to_keep: 2
     license: Stability AI Community License
     params:
@@ -85,11 +80,8 @@ assets:
       cfg: 1.0
       apg: 1.0
     postprocess:
-      - op: fade
-        in_ms: 3
-        out_ms: 40
       - op: peak_normalize
-        peak_db: -1
+        peak_db: -6
 
   # Model: stabilityai/stable-audio-3-small-music
   # Lightweight music route. Describe mood, instruments, energy, structure,
@@ -100,7 +92,6 @@ assets:
     prompt: >
       Energetic celebratory puzzle game victory cue, immediate ascending hook,
       bright synth bells and upbeat percussion, joyful major key, instrumental
-    negative_prompt: vocals, speech, harsh noise, slow ambient intro
     # Generation duration provides musical context; crop controls final length.
     duration: 15
     seeds: [8101, 8102, 8103]
@@ -132,7 +123,6 @@ assets:
       bells, punchy upbeat percussion, joyful major key, concise instrumental
       game win fanfare, clean studio production, no vocals, no speech, no
       ambient intro, no slow build, no distortion
-    negative_prompt: vocals, speech, harsh noise, slow ambient intro, distortion
     duration: 5
     seeds: [95017]
     variants_to_keep: 1
